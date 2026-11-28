@@ -15,6 +15,7 @@ import Card from '@/components/ui/Card.jsx'
 import Field from '@/components/ui/Field.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import Switch from '@/components/ui/Switch.jsx'
+import ToggleGroup from '@/components/ui/ToggleGroup.jsx'
 import { PRICING_UNITS } from '@/constants/catalogue.js'
 import { useAsync } from '@/hooks/useAsync.js'
 import { deleteDish, listDishes, updateDish } from '@/services/catalogueService.js'
@@ -22,6 +23,18 @@ import { removeDishImage } from '@/services/dishImageService.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency } from '@/utils/format.js'
 import { hasPrice, matchesDiet, uniqueOptions } from '@/utils/catalogue.js'
+
+const DIET_TOGGLE = [
+  { value: '', label: 'All' },
+  { value: 'veg', label: 'Veg', icon: <DietMark labels={['vegetarian']} /> },
+  { value: 'nonveg', label: 'Non-veg / egg', icon: <DietMark labels={['non_vegetarian']} /> },
+]
+
+const STATUS_TOGGLE = [
+  { value: '', label: 'All' },
+  { value: 'true', label: 'Available' },
+  { value: 'false', label: 'Unavailable' },
+]
 
 const initialFilters = { q: '', category: '', cuisine: '', diet: '', availability: '' }
 
@@ -124,7 +137,7 @@ export default function DishesPage() {
         />
       ) : (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+          <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
             <Field
               label="Search"
               name="q"
@@ -150,16 +163,22 @@ export default function DishesPage() {
                 </option>
               ))}
             </Field>
-            <Field label="Diet" name="diet" as="select" value={filters.diet} onChange={onFilter}>
-              <option value="">All</option>
-              <option value="veg">Vegetarian</option>
-              <option value="nonveg">Non-veg / egg</option>
-            </Field>
-            <Field label="Status" name="availability" as="select" value={filters.availability} onChange={onFilter}>
-              <option value="">All</option>
-              <option value="true">Available</option>
-              <option value="false">Unavailable</option>
-            </Field>
+          </div>
+          <div className="mb-5 flex flex-wrap gap-x-6 gap-y-3">
+            <ToggleGroup
+              label="Diet"
+              name="diet"
+              options={DIET_TOGGLE}
+              value={filters.diet}
+              onChange={(diet) => setFilters((prev) => ({ ...prev, diet }))}
+            />
+            <ToggleGroup
+              label="Status"
+              name="availability"
+              options={STATUS_TOGGLE}
+              value={filters.availability}
+              onChange={(availability) => setFilters((prev) => ({ ...prev, availability }))}
+            />
           </div>
 
           {visible.length === 0 ? (

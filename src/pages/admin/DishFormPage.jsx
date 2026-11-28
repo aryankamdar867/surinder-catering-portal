@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
+import DietMark from '@/components/catalogue/DietMark.jsx'
 import ImagePicker from '@/components/catalogue/ImagePicker.jsx'
 import Alert from '@/components/feedback/Alert.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
@@ -12,12 +13,27 @@ import ChipToggle from '@/components/ui/ChipToggle.jsx'
 import Field from '@/components/ui/Field.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import Switch from '@/components/ui/Switch.jsx'
+import ToggleGroup from '@/components/ui/ToggleGroup.jsx'
 import { ALLERGENS, DIETARY_LABELS, EXCLUSIVE_DIETARY, PRICING_UNITS, TIERS } from '@/constants/catalogue.js'
 import { useAsync } from '@/hooks/useAsync.js'
 import { useForm } from '@/hooks/useForm.js'
 import { categories, createDish, cuisines, getDish, updateDish } from '@/services/catalogueService.js'
 import { removeDishImage, uploadDishImage, validateDishImage } from '@/services/dishImageService.js'
 import { getErrorMessage } from '@/utils/errors.js'
+
+/** Veg / non-veg / egg are picked with one toggle; the rest stay as multi-select chips. */
+const FOOD_TYPES = ['vegetarian', 'non_vegetarian', 'eggetarian']
+const FOOD_TYPE_OPTIONS = [
+  { value: 'vegetarian', label: 'Veg', icon: <DietMark labels={['vegetarian']} /> },
+  { value: 'non_vegetarian', label: 'Non-veg', icon: <DietMark labels={['non_vegetarian']} /> },
+  { value: 'eggetarian', label: 'Egg', icon: <DietMark labels={['eggetarian']} /> },
+  { value: '', label: 'Not set' },
+]
+const OTHER_DIETARY = Object.entries(DIETARY_LABELS).filter(([key]) => !FOOD_TYPES.includes(key))
+const TIER_OPTIONS = Object.entries(TIERS).map(([value, label]) => ({ value, label }))
+
+const foodTypeOf = (labels) =>
+  labels.includes('non_vegetarian') ? 'non_vegetarian' : labels.includes('eggetarian') ? 'eggetarian' : labels.includes('vegetarian') ? 'vegetarian' : ''
 
 const EMPTY = {
   name: '',
@@ -128,6 +144,10 @@ function DishForm({ categoryList, cuisineList, dish }) {
       }
       return next
     })
+  }
+
+  function setFoodType(type) {
+    setValue('dietary_labels', (list) => [...(type ? [type] : []), ...list.filter((k) => !FOOD_TYPES.includes(k))])
   }
 
   const onSubmit = handleSubmit(async (v) => {
@@ -243,23 +263,24 @@ function DishForm({ categoryList, cuisineList, dish }) {
                   </option>
                 ))}
               </Field>
-              <Field label="Tier" name="tier" as="select" value={values.tier} onChange={handleChange}>
-                {Object.entries(TIERS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </Field>
+              <ToggleGroup label="Tier" name="tier" options={TIER_OPTIONS} value={values.tier} onChange={(tier) => setValue('tier', tier)} />
             </CardBody>
           </Card>
 
           <Card>
-            <CardHeader title="Dietary information" description="Vegetarian and non-vegetarian can't both be selected." />
+            <CardHeader title="Dietary information" description="Customers see the veg / non-veg mark next to the dish." />
             <CardBody className="space-y-5">
+              <ToggleGroup
+                label="Food type"
+                name="food_type"
+                options={FOOD_TYPE_OPTIONS}
+                value={foodTypeOf(values.dietary_labels)}
+                onChange={setFoodType}
+              />
               <fieldset>
-                <legend className="mb-2 text-sm font-medium text-ink-700">Dietary labels</legend>
+                <legend className="mb-2 text-sm font-medium text-ink-700">Other dietary labels</legend>
                 <div className="flex flex-wrap gap-2">
-                  {Object.entries(DIETARY_LABELS).map(([key, label]) => (
+                  {OTHER_DIETARY.map(([key, label]) => (
                     <ChipToggle key={key} checked={values.dietary_labels.includes(key)} onChange={(on) => toggleList('dietary_labels', key, on)}>
                       {label}
                     </ChipToggle>

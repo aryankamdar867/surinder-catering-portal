@@ -7,11 +7,13 @@ import StatusScreen from '@/components/feedback/StatusScreen.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Field from '@/components/ui/Field.jsx'
 import ChipGroup from '@/components/ui/FilterChips.jsx'
+import ToggleGroup from '@/components/ui/ToggleGroup.jsx'
+import { DIET_TOGGLE_OPTIONS } from '@/components/catalogue/dietToggleOptions.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import { useAsync } from '@/hooks/useAsync.js'
 import { listMenu } from '@/services/catalogueService.js'
 import { getErrorMessage } from '@/utils/errors.js'
-import { DIET_FILTERS, TIER_FILTERS, groupByCategory, matchesDiet, matchesSearch, uniqueOptions } from '@/utils/catalogue.js'
+import { TIER_FILTERS, groupByCategory, matchesDiet, matchesSearch, uniqueOptions } from '@/utils/catalogue.js'
 
 export default function MenuPage() {
   const { data, error, loading, reload } = useAsync(listMenu)
@@ -87,7 +89,7 @@ export default function MenuPage() {
             {cuisineOptions.length > 1 && (
               <ChipGroup label="Cuisine" options={cuisineOptions} value={cuisine} onChange={setCuisine} />
             )}
-            <ChipGroup label="Diet" options={DIET_FILTERS} value={diet} onChange={setDiet} />
+            <ToggleGroup label="Diet" name="diet" options={DIET_TOGGLE_OPTIONS} value={diet} onChange={setDiet} />
             <ChipGroup label="Range" options={TIER_FILTERS} value={tier} onChange={setTier} />
           </div>
 

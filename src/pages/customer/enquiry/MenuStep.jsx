@@ -8,9 +8,11 @@ import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
 import Field from '@/components/ui/Field.jsx'
 import ChipGroup from '@/components/ui/FilterChips.jsx'
+import ToggleGroup from '@/components/ui/ToggleGroup.jsx'
+import { DIET_TOGGLE_OPTIONS } from '@/components/catalogue/dietToggleOptions.jsx'
 import { QUANTITY_UNITS } from '@/constants/catalogue.js'
 import { defaultQuantity } from '@/constants/enquiry.js'
-import { DIET_FILTERS, groupByCategory, matchesDiet, matchesSearch, priceLabel } from '@/utils/catalogue.js'
+import { groupByCategory, matchesDiet, matchesSearch, priceLabel } from '@/utils/catalogue.js'
 import { estimateAmount, estimateNote, estimateTotal } from './enquiryDraft.js'
 import SuggestionsPanel from './SuggestionsPanel.jsx'
 
@@ -149,7 +151,7 @@ export default function MenuStep({ menu, selection, draft, errors, onChange, sug
             value={category}
             onChange={setCategory}
           />
-          <ChipGroup label="Diet" options={DIET_FILTERS} value={diet} onChange={setDiet} />
+          <ToggleGroup label="Diet" name="diet" options={DIET_TOGGLE_OPTIONS} value={diet} onChange={setDiet} />
         </div>
 
         {sections.length === 0 ? (
