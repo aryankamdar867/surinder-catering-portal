@@ -15,7 +15,6 @@
     "test:e2e:remove-account": "node e2e/support/cleanup.js --remove-account"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.12.0",
     "@supabase/supabase-js": "^2.119.2",
     "lucide-react": "^1.77.0",
     "pdfkit": "0.20.2",

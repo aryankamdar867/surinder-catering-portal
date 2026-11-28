@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@supabase/supabase-js'
 
 // POST /api/menu-suggestions – AI menu suggestions for a customer's event.
@@ -6,15 +5,24 @@ import { createClient } from '@supabase/supabase-js'
 // Guarantees:
 //  * Only signed-in users with a profile can call it (Supabase session token required).
 //  * The dish catalogue is read WITH THE CALLER'S TOKEN, so RLS decides what is visible.
-//  * The model picks from short refs (d1, d2, …) constrained by a JSON-schema enum, and
-//    every ref is mapped back to a real dish here. It never supplies names, prices or ids.
+//  * The model picks from short refs (d1, d2, …) under a JSON response schema, and
+//    every ref is mapped back to a real dish here (unknown refs are dropped). It never supplies names, prices or ids.
 //  * claim_ai_suggestion() enforces a per-user rate limit before any AI call is made.
 //  * If the AI provider fails, times out or returns unusable output, that one slot is given
 //    back with refund_ai_suggestion() (server-only, via SUPABASE_SECRET_KEY). Rejected input,
 //    model refusals and successful answers are never refunded.
-//  * ANTHROPIC_API_KEY and SUPABASE_SECRET_KEY stay on the server and are never logged.
+//  * GEMINI_API_KEY and SUPABASE_SECRET_KEY stay on the server and are never logged.
 
-const MODEL = 'claude-opus-5-5'
+// Google Gemini (generateContent REST API). The primary model reasons briefly (thinking
+// level "low"); if it is overloaded, slow or unavailable, the fast fallback answers instead.
+// Override with GEMINI_MODEL, GEMINI_FALLBACK_MODEL (set to "none" to disable) and
+// GEMINI_THINKING_LEVEL (minimal | low | medium | high | none).
+const DEFAULT_MODEL = 'gemini-4-hydrogen'
+const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash-lite'
+const DEFAULT_THINKING_LEVEL = 'low'
+/** Time reserved for the fallback model when the primary one hangs (it answers in ~3–5 s). */
+const FALLBACK_RESERVE_MS = 15_000
+const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 const MAX_BODY_BYTES = 20_000
 const MAX_SUGGESTIONS = 25
 
@@ -158,24 +166,29 @@ function briefText(brief, selectedDishes) {
   ].join('\n')
 }
 
-const outputSchema = (refs) => ({
-  type: 'object',
+// Gemini's response schema (OpenAPI subset). Refs are plain strings rather than an enum:
+// a 500+ value enum can exceed Gemini's schema limits, and every ref is validated below anyway.
+const OUTPUT_SCHEMA = {
+  type: 'OBJECT',
   properties: {
-    summary: { type: 'string' },
+    summary: { type: 'STRING' },
     dishes: {
-      type: 'array',
+      type: 'ARRAY',
       items: {
-        type: 'object',
-        properties: { ref: { type: 'string', enum: refs }, reason: { type: 'string' } },
+        type: 'OBJECT',
+        properties: {
+          ref: { type: 'STRING', description: 'A dish ref from the catalogue, such as "d12".' },
+          reason: { type: 'STRING' },
+        },
         required: ['ref', 'reason'],
-        additionalProperties: false,
+        propertyOrdering: ['ref', 'reason'],
       },
     },
-    notes: { type: 'string' },
+    notes: { type: 'STRING' },
   },
   required: ['summary', 'dishes', 'notes'],
-  additionalProperties: false,
-})
+  propertyOrdering: ['summary', 'dishes', 'notes'],
+}
 
 // --- Provider failures and refunds -------------------------------------------------
 
@@ -188,38 +201,107 @@ const aiDeadlineMs = () => {
 const UNAVAILABLE = 'Menu suggestions are unavailable right now. Please try again shortly.'
 const INVALID_OUTPUT = { reason: 'invalid_provider_output', status: 502, message: UNAVAILABLE }
 
-/** Maps an error thrown by the Anthropic client to a refund reason and a customer-facing message. */
+/** An HTTP error from the Gemini API (status + Google's error status/message). */
+class ProviderError extends Error {
+  constructor(status, body) {
+    super(body?.error?.message ?? `Gemini API returned HTTP ${status}`)
+    this.name = 'ProviderError'
+    this.status = status
+    this.type = body?.error?.status ?? null
+  }
+}
+
+/** Maps a failed Gemini call to a refund reason and a customer-facing message. */
 function classifyProviderError(err) {
-  if (err instanceof Anthropic.APIConnectionTimeoutError || err instanceof Anthropic.APIUserAbortError || err?.name === 'TimeoutError') {
+  if (err?.name === 'TimeoutError' || err?.name === 'AbortError' || err?.status === 504) {
     return { reason: 'provider_timeout', status: 504, message: 'Our menu assistant took too long. Please try again.' }
   }
-  if (err instanceof Anthropic.RateLimitError) {
+  if (err?.status === 429) {
     return { reason: 'provider_rate_limited', status: 503, message: 'Our menu assistant is busy. Please try again in a minute.' }
   }
-  if (err?.status === 529) {
+  if (err?.status === 503) {
     return { reason: 'provider_overloaded', status: 503, message: 'Our menu assistant is busy. Please try again in a minute.' }
   }
   return { reason: 'provider_error', status: 502, message: UNAVAILABLE }
 }
 
+/** Gemini finish reasons that mean the content was declined, not that the provider failed. */
+const DECLINED = ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'LANGUAGE', 'IMAGE_SAFETY']
+
+/** The models to try, in order, from the environment (with defaults). */
+function modelPlan() {
+  const primary = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL
+  const fallbackSetting = process.env.GEMINI_FALLBACK_MODEL?.trim()
+  const fallback = fallbackSetting === 'none' ? null : fallbackSetting || DEFAULT_FALLBACK_MODEL
+  const level = process.env.GEMINI_THINKING_LEVEL?.trim() || DEFAULT_THINKING_LEVEL
+  const plan = [{ model: primary, thinkingLevel: level === 'none' ? null : level }]
+  // The fallback is a fast "lite" model: no thinking settings, which lite models may not accept.
+  if (fallback && fallback !== primary) plan.push({ model: fallback, thinkingLevel: null })
+  return plan
+}
+
+async function callGemini({ apiKey, model, thinkingLevel, systemText, userText, timeoutMs }) {
+  const generationConfig = { responseMimeType: 'application/json', responseSchema: OUTPUT_SCHEMA, maxOutputTokens: 16000 }
+  if (thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel }
+  const res = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemText }] },
+      contents: [{ role: 'user', parts: [{ text: userText }] }],
+      generationConfig,
+    }),
+    signal: AbortSignal.timeout(Math.max(1, timeoutMs)),
+  })
+  if (res.ok) return res.json()
+  throw new ProviderError(res.status, await res.json().catch(() => null))
+}
+
+/**
+ * Asks the primary model, then the fallback if the primary fails in any way (overloaded,
+ * rate-limited, timed out, retired or rejecting the request), all within one overall deadline.
+ * The primary is cut off early enough to leave the fallback FALLBACK_RESERVE_MS.
+ * Throws the last provider error when every model fails.
+ */
+async function generateMenu({ apiKey, systemText, userText }) {
+  const deadline = Date.now() + aiDeadlineMs()
+  const plan = modelPlan()
+  let lastError
+  for (const [i, step] of plan.entries()) {
+    const remaining = deadline - Date.now()
+    const isLast = i === plan.length - 1
+    if (remaining < 2_000) break
+    const timeoutMs = isLast ? remaining : Math.max(remaining - FALLBACK_RESERVE_MS, remaining / 2)
+    try {
+      const response = await callGemini({ apiKey, ...step, systemText, userText, timeoutMs })
+      if (i > 0) console.error('menu-suggestions: answered by fallback model', step.model)
+      return response
+    } catch (err) {
+      lastError = err
+      if (!isLast) logProviderError(`${classifyProviderError(err).reason} (${step.model}, trying fallback)`, err)
+    }
+  }
+  throw lastError ?? Object.assign(new Error('AI deadline reached'), { name: 'TimeoutError' })
+}
+
 /** Removes anything that looks like a credential before text reaches the logs. */
 function redact(value) {
   return String(value ?? '')
-    .replace(/sk-ant-[A-Za-z0-9_-]+/g, 'sk-ant-[redacted]')
+    .replace(/AIza[A-Za-z0-9_-]{20,}/g, 'AIza[redacted]')
     .replace(/sb_(secret|publishable)_[A-Za-z0-9_-]+/g, 'sb_$1_[redacted]')
     .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[jwt redacted]')
-    .replace(/(bearer|x-api-key)[\s:=]+\S+/gi, '$1 [redacted]')
+    .replace(/(bearer|x-api-key|x-goog-api-key)[\s:=]+\S+/gi, '$1 [redacted]')
+    .replace(/([?&]key=)[^&\s]+/gi, '$1[redacted]')
     .slice(0, 300)
 }
 
-/** Logs status, type and request id only – never the brief, headers or keys. */
+/** Logs status and error type only – never the brief, headers or keys. */
 function logProviderError(reason, err) {
   console.error('menu-suggestions: AI request failed', JSON.stringify({
     reason,
     status: err?.status ?? null,
-    type: err?.error?.error?.type ?? err?.name ?? null,
-    request_id: err?.requestID ?? null,
-    message: redact(err?.error?.error?.message ?? err?.message),
+    type: err?.type ?? err?.name ?? null,
+    message: redact(err?.message),
   }))
 }
 
@@ -255,8 +337,9 @@ async function refundClaim({ supabaseUrl, claimId, userId, reason }) {
 export async function POST(request) {
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY
-  if (!process.env.ANTHROPIC_API_KEY || !supabaseUrl || !supabaseKey) {
-    console.error('menu-suggestions: ANTHROPIC_API_KEY or Supabase settings are missing')
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey || !supabaseUrl || !supabaseKey) {
+    console.error('menu-suggestions: GEMINI_API_KEY or Supabase settings are missing')
     return fail(503, "Menu suggestions aren't available right now. Please pick dishes yourself or skip this step.")
   }
 
@@ -314,46 +397,42 @@ export async function POST(request) {
   }
 
   // AI call, with an overall deadline that leaves time to refund and respond within the
-  // platform's 60-second function limit (retries included).
-  const client = new Anthropic({ timeout: aiDeadlineMs(), maxRetries: 1 })
+  // platform's 60-second function limit (fallback model included).
   let response
   try {
-    response = await client.beta.messages.create(
-      {
-        model: MODEL,
-        max_tokens: 16000,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: outputSchema(dishes.map((d) => d.ref)) } },
-        system: [
-          { type: 'text', text: SYSTEM_PROMPT },
-          { type: 'text', text: `<catalogue>\n${catalogueText(dishes)}\n</catalogue>`, cache_control: { type: 'ephemeral' } },
-        ],
-        messages: [{ role: 'user', content: briefText(brief, selectedDishes) }],
-      },
-      { signal: AbortSignal.timeout(aiDeadlineMs()) },
-    )
+    response = await generateMenu({
+      apiKey,
+      // Catalogue at the end of the system text keeps the prefix stable for Gemini's implicit caching.
+      systemText: `${SYSTEM_PROMPT}\n\n<catalogue>\n${catalogueText(dishes)}\n</catalogue>`,
+      userText: briefText(brief, selectedDishes),
+    })
   } catch (err) {
     const failure = classifyProviderError(err)
     logProviderError(failure.reason, err)
     return refundFailedAttempt(failure)
   }
 
-  if (response.stop_reason === 'refusal') {
+  const candidate = response?.candidates?.[0]
+  const blocked = response?.promptFeedback?.blockReason
+  if (blocked || DECLINED.includes(candidate?.finishReason)) {
     // The model declined this brief: not a provider fault, so the attempt counts.
-    console.error('menu-suggestions: model declined the brief', response.stop_details?.category ?? 'unknown')
+    console.error('menu-suggestions: model declined the brief', blocked ?? candidate?.finishReason)
     return fail(422, "We couldn't put a menu together for this brief. Try adjusting the details, or pick dishes yourself.")
   }
-  if (response.stop_reason !== 'end_turn') {
-    console.error('menu-suggestions: unexpected stop_reason', response.stop_reason, 'request', response._request_id ?? null)
+  if (candidate?.finishReason !== 'STOP') {
+    console.error('menu-suggestions: unexpected finishReason', candidate?.finishReason ?? 'none', 'response', response?.responseId ?? null)
     return refundFailedAttempt(INVALID_OUTPUT)
   }
 
   let result
   try {
-    result = JSON.parse(response.content.find((b) => b.type === 'text')?.text ?? '')
+    const output = (candidate.content?.parts ?? [])
+      .filter((part) => typeof part.text === 'string' && !part.thought)
+      .map((part) => part.text)
+      .join('')
+    result = JSON.parse(output)
   } catch {
-    console.error('menu-suggestions: response was not valid JSON', 'request', response._request_id ?? null)
+    console.error('menu-suggestions: response was not valid JSON', 'response', response?.responseId ?? null)
     return refundFailedAttempt(INVALID_OUTPUT)
   }
 
