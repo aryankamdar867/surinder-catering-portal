@@ -1,4 +1,4 @@
-import { Bell, ClipboardList, LayoutDashboard, Tags, UserRound, UtensilsCrossed } from 'lucide-react'
+import { Bell, ClipboardList, FileSpreadsheet, LayoutDashboard, Tags, UserRound, UtensilsCrossed } from 'lucide-react'
 
 // Navigation grows as each phase adds pages (enquiries, quotations, …).
 
@@ -15,4 +15,5 @@ export const ADMIN_NAV = [
   { to: '/admin/notifications', label: 'Notifications', icon: Bell },
   { to: '/admin/dishes', label: 'Dishes', icon: UtensilsCrossed },
   { to: '/admin/catalogue', label: 'Categories & cuisines', icon: Tags },
+  { to: '/admin/export', label: 'Data export', icon: FileSpreadsheet },
 ]

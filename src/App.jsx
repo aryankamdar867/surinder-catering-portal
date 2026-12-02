@@ -29,6 +29,7 @@ const CatalogueGroupsPage = lazy(() => import('@/pages/admin/CatalogueGroupsPage
 const AdminEnquiriesPage = lazy(() => import('@/pages/admin/enquiries/AdminEnquiriesPage.jsx'))
 const AdminEnquiryDetailPage = lazy(() => import('@/pages/admin/enquiries/AdminEnquiryDetailPage.jsx'))
 const QuotationPage = lazy(() => import('@/pages/admin/quotations/QuotationPage.jsx'))
+const DataExportPage = lazy(() => import('@/pages/admin/DataExportPage.jsx'))
 
 export default function App() {
   return (
@@ -76,6 +77,7 @@ export default function App() {
               <Route path="dishes/new" element={<DishFormPage />} />
               <Route path="dishes/:id" element={<DishFormPage />} />
               <Route path="catalogue" element={<CatalogueGroupsPage />} />
+              <Route path="export" element={<DataExportPage />} />
             </Route>
           </Route>
         </Route>
