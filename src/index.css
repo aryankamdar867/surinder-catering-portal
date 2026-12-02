@@ -68,6 +68,11 @@
     @apply font-display tracking-tight;
   }
 
+  /* Keep the page behind a full-height dialog from scrolling. */
+  html:has(dialog[data-lock-scroll][open]) {
+    overflow: hidden;
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-forest-600;
   }

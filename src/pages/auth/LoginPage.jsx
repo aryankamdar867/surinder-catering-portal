@@ -3,12 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import AuthHeading from './AuthHeading.jsx'
+import { useAuth } from '@/auth/AuthContext.js'
 import Alert from '@/components/feedback/Alert.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Field from '@/components/ui/Field.jsx'
 import PasswordField from '@/components/ui/PasswordField.jsx'
 import { useForm } from '@/hooks/useForm.js'
-import { resendConfirmation, signIn } from '@/services/authService.js'
+import { resendConfirmation } from '@/services/authService.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { validateEmail } from '@/utils/validation.js'
 
@@ -38,6 +39,7 @@ const COPY = {
 export default function LoginPage({ variant = 'customer' }) {
   const isAdminLogin = variant === 'admin'
   const copy = COPY[variant]
+  const { signIn } = useAuth()
   const [searchParams] = useSearchParams()
   const { values, errors, handleChange, handleSubmit } = useForm({ email: '', password: '' }, validate)
   const [submitting, setSubmitting] = useState(false)

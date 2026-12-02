@@ -34,7 +34,7 @@ export default function RecentNotificationsCard({ allPath, limit = 4, className 
         <ul className="divide-y divide-ivory-200">
           {items.map((n) => (
             <li key={n.id}>
-              <NotificationItem notification={n} onOpen={open} compact />
+              <NotificationItem notification={n} onOpen={open} />
             </li>
           ))}
         </ul>

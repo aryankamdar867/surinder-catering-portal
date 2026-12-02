@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase.js'
 
 // In-app notifications. Rows are created only by database functions; RLS limits every
 // query to the signed-in user's own notifications. Users can mark them read (the
-// database stamps the time and never un-reads) and delete them.
+// database stamps the time) or unread, and delete them.
 
 const COLUMNS = 'id, type, title, body, link, enquiry_id, quotation_id, read_at, created_at'
 
@@ -12,7 +12,7 @@ async function run(query) {
   return count ?? data
 }
 
-/** Newest first. `before` is an ISO timestamp for "load more". */
+/** Newest first. `before` is the last notification already loaded, for "load more". */
 export function listNotifications({ unreadOnly = false, limit = 20, before } = {}) {
   let query = supabase
     .from('notifications')
@@ -21,7 +21,11 @@ export function listNotifications({ unreadOnly = false, limit = 20, before } = {
     .order('id', { ascending: false })
     .limit(limit)
   if (unreadOnly) query = query.is('read_at', null)
-  if (before) query = query.lt('created_at', before)
+  if (before) {
+    // Ties on created_at are broken by id, so no row is skipped between pages.
+    const at = `"${before.created_at}"`
+    query = query.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${before.id})`)
+  }
   return run(query)
 }
 
@@ -31,6 +35,12 @@ export async function countUnread() {
 
 export function markRead(id) {
   return run(supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id).is('read_at', null))
+}
+
+export async function markUnread(id) {
+  const rows = await run(supabase.from('notifications').update({ read_at: null }).eq('id', id).select('id, read_at'))
+  // Without migration 20261202090000_notifications_mark_unread.sql the database keeps it read.
+  if (rows.some((n) => n.read_at)) throw new Error("This notification couldn't be marked as unread.")
 }
 
 export function markAllRead() {

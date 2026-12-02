@@ -13,4 +13,11 @@ export const NOTIFICATION_TYPES = {
   general: { icon: Bell, tone: 'neutral' },
 }
 
+/** Button text for a notification's (in-app) link. */
+export function notificationActionLabel(link) {
+  if (/\/quotations\/./.test(link)) return 'View quotation'
+  if (/\/enquiries\/./.test(link)) return 'View enquiry'
+  return 'View details'
+}
+
 export const notificationMeta = (type) => NOTIFICATION_TYPES[type] ?? NOTIFICATION_TYPES.general

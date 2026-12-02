@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthContext.js'
 import { useSignOut } from '@/auth/useSignOut.js'
 import Logo from '@/components/brand/Logo.jsx'
 import NotificationBell from '@/components/notifications/NotificationBell.jsx'
+import NotificationPanel from '@/components/notifications/NotificationPanel.jsx'
 import { ADMIN_NAV } from '@/components/navigation/navigation.js'
 import NotificationsProvider from '@/notifications/NotificationsProvider.jsx'
 import { cn } from '@/utils/cn.js'
@@ -24,7 +25,7 @@ function SidebarContent({ onNavigate, showBell = false }) {
       <div>
         <div className="flex items-start justify-between gap-2">
           <Logo light />
-          {showBell && <NotificationBell allPath="/admin/notifications" tone="dark" align="left" />}
+          {showBell && <NotificationBell tone="dark" />}
         </div>
         <span className="mt-4 inline-block rounded-full border border-gold-300/40 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-gold-300">
           Owner portal
@@ -74,7 +75,7 @@ export default function AdminLayout() {
           <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-forest-900 px-4 lg:hidden">
             <Logo light />
             <div className="flex items-center gap-1">
-              <NotificationBell allPath="/admin/notifications" tone="dark" />
+              <NotificationBell tone="dark" />
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
@@ -123,6 +124,7 @@ export default function AdminLayout() {
           </main>
         </div>
       </div>
+      <NotificationPanel allPath="/admin/notifications" />
     </NotificationsProvider>
   )
 }

@@ -9,6 +9,8 @@ export const AuthContext = createContext(null)
  *   profile      – row from public.profiles or null
  *   profileError – error loading the profile, if any
  *   isAdmin      – profile.role === 'admin' (UI only; the database enforces access)
+ *   justSignedIn – true from a successful sign-in on the login form until clearJustSignedIn()
+ *                  (not after a page reload); opens the notification panel
  *   isRecovery   – user arrived via a password-reset link
  */
 export function useAuth() {

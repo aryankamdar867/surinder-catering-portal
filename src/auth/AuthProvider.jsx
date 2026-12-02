@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase.js'
 import { fetchProfile } from '@/services/profileService.js'
-import { signOut as signOutRequest } from '@/services/authService.js'
+import { signIn as signInRequest, signOut as signOutRequest } from '@/services/authService.js'
 import { AuthContext } from './AuthContext.js'
 
 export default function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [initializing, setInitializing] = useState(true)
   const [isRecovery, setIsRecovery] = useState(false)
+  const [justSignedIn, setJustSignedIn] = useState(false)
   // Profile is stored together with the user id it belongs to, so a stale
   // profile is never shown after switching accounts.
   const [profileState, setProfileState] = useState({ userId: null, profile: null, error: null })
@@ -28,7 +29,10 @@ export default function AuthProvider({ children }) {
     const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return
       if (event === 'PASSWORD_RECOVERY') setIsRecovery(true)
-      if (event === 'SIGNED_OUT') setIsRecovery(false)
+      if (event === 'SIGNED_OUT') {
+        setIsRecovery(false)
+        setJustSignedIn(false)
+      }
       setSession(nextSession)
       setInitializing(false)
     })
@@ -59,6 +63,12 @@ export default function AuthProvider({ children }) {
 
   const setProfile = useCallback((next) => setProfileState({ userId: next.id, profile: next, error: null }), [])
   const reloadProfile = useCallback(() => setReloadKey((key) => key + 1), [])
+  // Set here rather than on the SIGNED_IN event, which Supabase also fires when a tab regains focus.
+  const signIn = useCallback(async (credentials) => {
+    await signInRequest(credentials)
+    setJustSignedIn(true)
+  }, [])
+  const clearJustSignedIn = useCallback(() => setJustSignedIn(false), [])
   const signOut = useCallback(() => signOutRequest(), [])
 
   const value = useMemo(
@@ -70,11 +80,14 @@ export default function AuthProvider({ children }) {
       profileError,
       isAdmin: profile?.role === 'admin',
       isRecovery,
+      justSignedIn,
+      clearJustSignedIn,
       setProfile,
       reloadProfile,
+      signIn,
       signOut,
     }),
-    [initializing, userId, profileLoaded, session, profile, profileError, isRecovery, setProfile, reloadProfile, signOut],
+    [initializing, userId, profileLoaded, session, profile, profileError, isRecovery, justSignedIn, clearJustSignedIn, setProfile, reloadProfile, signIn, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

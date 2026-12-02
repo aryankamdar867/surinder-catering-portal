@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/AuthContext.js'
 import { useSignOut } from '@/auth/useSignOut.js'
 import Logo from '@/components/brand/Logo.jsx'
 import NotificationBell from '@/components/notifications/NotificationBell.jsx'
+import NotificationPanel from '@/components/notifications/NotificationPanel.jsx'
 import Button from '@/components/ui/Button.jsx'
 import { CUSTOMER_NAV } from '@/components/navigation/navigation.js'
 import NotificationsProvider from '@/notifications/NotificationsProvider.jsx'
@@ -43,7 +44,7 @@ export default function CustomerLayout() {
               ))}
             </nav>
             <div className="flex items-center gap-2">
-              <NotificationBell allPath="/account/notifications" />
+              <NotificationBell />
               {isAdmin && (
                 <Button to="/admin" variant="secondary" size="sm" className="hidden sm:inline-flex">
                   <ShieldCheck className="size-4" aria-hidden="true" />
@@ -71,6 +72,7 @@ export default function CustomerLayout() {
           <Outlet />
         </main>
       </div>
+      <NotificationPanel allPath="/account/notifications" />
     </NotificationsProvider>
   )
 }

@@ -35,7 +35,7 @@ test.describe('phone navigation', () => {
     }
     // Customers reach notifications through the bell.
     await page.getByRole('button', { name: /^Notifications/ }).locator('visible=true').first().click()
-    const panel = page.getByRole('region', { name: 'Notifications', exact: true })
+    const panel = page.getByRole('dialog', { name: 'Notifications' })
     await expect(panel).toBeVisible()
     const box = await panel.boundingBox()
     const width = page.viewportSize().width
