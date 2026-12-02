@@ -4,7 +4,7 @@
     "api/menu-suggestions.js": { "maxDuration": 60 },
     "api/quotation-pdf.js": {
       "maxDuration": 30,
-      "includeFiles": "{api/_fonts/**,node_modules/pdfkit/js/data/**}"
+      "includeFiles": "{api/_fonts/**,api/_assets/**,node_modules/pdfkit/js/data/**}"
     }
   },
   "headers": [
