@@ -1,7 +1,7 @@
 import { cn } from '@/utils/cn.js'
 
 /**
- * The Indian veg / non-veg symbol: a square with a dot (green = veg, brown = non-veg/egg).
+ * The Indian veg / non-veg symbol: a square with a dot (green = veg, red = non-veg/egg).
  * Renders nothing when a dish is neither marked vegetarian nor non-vegetarian/egg.
  */
 export default function DietMark({ labels = [], className }) {
@@ -18,12 +18,12 @@ export default function DietMark({ labels = [], className }) {
       aria-label={label}
       title={label}
       className={cn(
-        'inline-grid size-4 shrink-0 place-items-center rounded-[3px] border-2 bg-white',
-        isVeg ? 'border-forest-600' : 'border-burgundy-600',
+        'inline-grid size-[18px] shrink-0 place-items-center rounded-[3px] border-2 bg-white',
+        isVeg ? 'border-veg' : 'border-nonveg',
         className,
       )}
     >
-      <span className={cn('size-1.5 rounded-full', isVeg ? 'bg-forest-600' : 'bg-burgundy-600')} />
+      <span className={cn('size-2.5 rounded-full', isVeg ? 'bg-veg' : 'bg-nonveg')} />
     </span>
   )
 }

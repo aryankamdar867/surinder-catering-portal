@@ -31,6 +31,10 @@
   --color-gold-500: #b8893a;
   --color-gold-600: #9a702c;
 
+  /* Veg / non-veg food marks only: clearer than the brand green and burgundy. */
+  --color-veg: #0a8a2a;
+  --color-nonveg: #d81e1e;
+
   --color-ink-900: #1d1a16;
   --color-ink-700: #3d3832;
   --color-ink-500: #6b6358;
