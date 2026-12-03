@@ -51,6 +51,7 @@ The tests run against the **live Supabase project** and need `SUPABASE_SECRET_KE
 - `e2e/flow.spec.js`: the full story through the UI. A customer sends an enquiry with two dishes, the owner starts a review and sends a per-person quotation, the customer is notified, downloads the PDF (checked to be a real PDF) and accepts, and the owner sees the confirmed event and the notification. Each detail page is also checked at phone width.
 - `e2e/data-export.spec.js`: the owner's Excel downloads contain every record and write nothing to the database, and customers can't open the export page or read other customers' rows.
 - `e2e/notifications.spec.js`: the notification panel after signing in on the real login form as customer and owner, on desktop and phone: order, paging, read/unread, live arrivals, links, and that each person only gets their own. It inserts notifications into the two test accounts only, then removes them.
+- `e2e/dish-images.spec.js`: dishes with a photo show it, with the right veg/non-veg mark, on the customer menu and in the enquiry's dish selection, on desktop and phone.
 
 Everything else the tests create belongs to the E2E customer (venues are tagged `[E2E]`) and is deleted at the end of each run. Set `E2E_KEEP_DATA=1` to keep it for debugging, then run `npm run test:e2e:cleanup`. `npm run test:e2e:remove-account` also deletes the E2E customer account. Cleanup needs migration `20261128090000_server_cleanup_deletes.sql`.
 
@@ -100,6 +101,10 @@ Key rules enforced **in the database** (not just the UI):
 - Logged-out visitors have no table access.
 - Customers cannot insert or update enquiry tables directly; `submit_enquiry()` / `cancel_enquiry()` always act as the signed-in user.
 - Enquiry status only changes through the database functions, which enforce the allowed transitions (an admin's direct `update … set status` is rejected). Quotations, versions and items cannot be written directly by anyone using the API, admins included. A quotation is sent, revised, withdrawn, accepted or declined only through validated functions, so a customer can only accept the exact version they were shown, before it expires. Enquiries can't be deleted through the API, and an account that has enquiries can't be deleted from the dashboard (`on delete restrict`) so business records survive.
+
+### Adding dish images in bulk
+
+`node scripts/dish-images/import_dish_images.mjs <folder>` checks a folder of JPEGs and its `manifest.csv` (`dish_name`, `menu_group`, `image_file`) against the live menu without changing anything. Add `--apply` to upload them to the `dish-images` bucket and set each dish's `image_path`. It needs `SUPABASE_SECRET_KEY` in `.env.local`. Dishes that already have an image, have no exact name match, share a name, or disagree on veg/non-veg are skipped and reported. Single photos can be added or replaced on the owner's dish page.
 
 ### Authentication setup (Supabase dashboard)
 
