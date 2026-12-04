@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronDown, FileQuestion, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, FileQuestion, HandCoins, TriangleAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
 import Alert from '@/components/feedback/Alert.jsx'
 import ConfirmDialog from '@/components/feedback/ConfirmDialog.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import StatusScreen from '@/components/feedback/StatusScreen.jsx'
 import DownloadPdfButton from '@/components/quotation/DownloadPdfButton.jsx'
+import NegotiationHistory from '@/components/quotation/NegotiationHistory.jsx'
 import QuotationDocument, { QuotationStatusBadge } from '@/components/quotation/QuotationDocument.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
@@ -18,11 +19,50 @@ import { getQuotation, respondToQuotation } from '@/services/quotationService.js
 import { formatEventDate } from '@/utils/dates.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency, formatDate } from '@/utils/format.js'
+import { latestEntry, openRequest } from '@/utils/negotiation.js'
 import { currentVersion, displayStatus } from '@/utils/quotation.js'
+import NegotiationRequestDialog from './NegotiationRequestDialog.jsx'
+
+/** While the quotation is open, the latest step of the negotiation replaces the usual message. */
+function NegotiationMessage({ entry, version }) {
+  const until = formatEventDate(version.valid_until)
+  const quote = entry.message && <span className="mt-1 block whitespace-pre-line italic">“{entry.message}”</span>
+  switch (entry.kind) {
+    case 'request':
+      return (
+        <Alert tone="warning" className="mb-6" title="We're reviewing your request">
+          We'll let you know as soon as we have an answer. You can still accept this quotation until {until}.
+        </Alert>
+      )
+    case 'accept':
+      return (
+        <Alert tone="success" className="mb-6" title="We agreed to your request">
+          This is your updated quotation. Please accept it by {until} to confirm your event.
+          {quote}
+        </Alert>
+      )
+    case 'counter':
+      return (
+        <Alert className="mb-6" title="We have a counter-offer for you">
+          This updated quotation is our best alternative. You can accept it, decline it or reply with another request by {until}.
+          {quote}
+        </Alert>
+      )
+    default:
+      return (
+        <Alert tone="warning" className="mb-6" title="We couldn't agree to your request">
+          Your quotation is unchanged and open until {until}. You can accept it, decline it or ask for something else.
+          {quote}
+        </Alert>
+      )
+  }
+}
 
 function StatusMessage({ quotation, status, version }) {
+  const latest = latestEntry(quotation.negotiations)
   switch (status) {
     case 'sent':
+      if (latest && ['request', 'accept', 'counter', 'reject'].includes(latest.kind)) return <NegotiationMessage entry={latest} version={version} />
       return (
         <Alert className="mb-6" title="Your quotation is ready">
           Please review it and accept or decline by {formatEventDate(version.valid_until)}. Questions? Just call us; we're happy to adjust it.
@@ -64,6 +104,7 @@ export default function CustomerQuotationPage() {
   const [decision, setDecision] = useState(null) // 'accept' | 'reject'
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [requesting, setRequesting] = useState(false)
 
   if (loading && !quotation) return <PageLoader label="Loading quotation…" />
   if (error && !quotation) {
@@ -90,6 +131,7 @@ export default function CustomerQuotationPage() {
   const status = displayStatus(quotation)
   const earlier = quotation.versions.filter((v) => v.id !== version?.id)
   const canRespond = status === 'sent' && quotation.enquiry.status === 'quoted'
+  const pending = openRequest(quotation.negotiations)
 
   async function respond() {
     setBusy(true)
@@ -152,6 +194,10 @@ export default function CustomerQuotationPage() {
                       <Check className="size-4" aria-hidden="true" />
                       Accept quotation
                     </Button>
+                    <Button variant="secondary" onClick={() => setRequesting(true)} disabled={Boolean(pending)}>
+                      <HandCoins className="size-4" aria-hidden="true" />
+                      {pending ? 'Request under review' : 'Request Better Price'}
+                    </Button>
                     <Button variant="secondary" onClick={() => setDecision('reject')}>
                       <X className="size-4" aria-hidden="true" />
                       Decline
@@ -161,6 +207,8 @@ export default function CustomerQuotationPage() {
               </CardBody>
             </Card>
           </div>
+
+          <NegotiationHistory quotation={quotation} viewer="customer" className="mt-6" />
 
           {earlier.length > 0 && (
             <details className="group mt-6">
@@ -189,6 +237,17 @@ export default function CustomerQuotationPage() {
         <StatusMessage quotation={quotation} status={status} version={{}} />
       )}
 
+      {requesting && (
+        <NegotiationRequestDialog
+          quotation={quotation}
+          version={version}
+          onClose={() => setRequesting(false)}
+          onSent={() => {
+            setRequesting(false)
+            reload()
+          }}
+        />
+      )}
       <ConfirmDialog
         open={decision === 'accept'}
         tone="primary"

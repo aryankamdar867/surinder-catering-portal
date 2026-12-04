@@ -26,7 +26,7 @@ export function DetailList({ items }) {
 
 const money = (v) => (String(v).trim() ? formatCurrency(v) : null)
 
-export default function ReviewStep({ draft, menu, onEdit }) {
+export default function ReviewStep({ draft, menu, onEdit, whatsapp }) {
   const { event: e, contact: c } = draft
   const dishById = new Map(menu.dishes.map((d) => [d.id, d]))
   const editButton = (step, label) => (
@@ -98,6 +98,7 @@ export default function ReviewStep({ draft, menu, onEdit }) {
               ['Contact', c.contact_name],
               ['Phone', c.contact_phone],
               ['Email', c.contact_email],
+              ['WhatsApp updates', whatsapp],
               ['Company', c.company_name.trim()],
               ['GST number', c.gst_number.trim().toUpperCase()],
               ['Billing address', c.address.trim(), true],

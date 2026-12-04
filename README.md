@@ -50,7 +50,10 @@ The tests run against the **live Supabase project** and need `SUPABASE_SECRET_KE
 - `e2e/responsive.spec.js`: every main page on desktop and on a phone (Pixel 7) shows its heading and does not scroll sideways. Also checks that the navigation and the notification panel fit a phone screen.
 - `e2e/flow.spec.js`: the full story through the UI. A customer sends an enquiry with two dishes, the owner starts a review and sends a per-person quotation, the customer is notified, downloads the PDF (checked to be a real PDF) and accepts, and the owner sees the confirmed event and the notification. Each detail page is also checked at phone width.
 - `e2e/data-export.spec.js`: the owner's Excel downloads contain every record and write nothing to the database, and customers can't open the export page or read other customers' rows.
+- `e2e/master.spec.js`: the Customer & Event Master lists every customer and event (counts compared with the database, including customers without events and every status), with search, sorting, records and the Excel file. It only reads, and customers are refused.
+- `e2e/negotiation.spec.js`: the customer asks for a better price, the owner counter-proposes, rejects and accepts, every offer is a new version with its own PDF, earlier versions stay unchanged, and customers can't set prices or write the history. Needs migration `20261204090000_quotation_negotiation.sql`.
 - `e2e/notifications.spec.js`: the notification panel after signing in on the real login form as customer and owner, on desktop and phone: order, paging, read/unread, live arrivals, links, and that each person only gets their own. It inserts notifications into the two test accounts only, then removes them.
+- `e2e/whatsapp-consent.spec.js`: the WhatsApp checkbox is optional and unticked, consent can be given and withdrawn, changing the phone number ends it, the owner sees the status, and nobody can opt in someone else. Needs migration `20261203090000_whatsapp_consent.sql`. No messages are sent.
 - `e2e/dish-images.spec.js`: dishes with a photo show it, with the right veg/non-veg mark, on the customer menu and in the enquiry's dish selection, on desktop and phone.
 
 Everything else the tests create belongs to the E2E customer (venues are tagged `[E2E]`) and is deleted at the end of each run. Set `E2E_KEEP_DATA=1` to keep it for debugging, then run `npm run test:e2e:cleanup`. `npm run test:e2e:remove-account` also deletes the E2E customer account. Cleanup needs migration `20261128090000_server_cleanup_deletes.sql`.
@@ -81,6 +84,14 @@ The schema lives in `supabase/migrations/` and is applied in filename order:
 | `…_quotation_workflow.sql` | Owner enquiry status changes (`set_enquiry_status`) and the quotation lifecycle: create, save draft, send, revise, withdraw, discard, and the customer's accept/decline. Quotation tables become read-only through the API; all writes go through these functions |
 | `…_notifications.sql` | Publishes `notifications` to Supabase Realtime (RLS still applies) and makes `read_at` set-once with the server's time (no backdating or marking unread) |
 | `…_notifications_mark_unread.sql` | Lets people mark their own notifications as unread again. Read times are still the server's and can't be moved |
+| `…_whatsapp_consent.sql` | WhatsApp consent on `profiles` (status, time, source, withdrawal time), `set_whatsapp_consent()`, and the server-only `whatsapp_recipient()` gate. **Apply before deploying the matching app version**, which reads these columns |
+| `…_quotation_negotiation.sql` | `quotation_negotiations` (append-only log, read by RLS), `request_quotation_change()` for customers, `reject_quotation_request()` and an extended `send_quotation()` for the owner. **Apply before deploying the matching app version** |
+
+### WhatsApp consent
+
+No WhatsApp integration exists yet and nothing sends messages. Consent is stored on the customer's profile and covers `profiles.phone` only. Everyone starts as not opted in. Customers can opt in when registering, when sending an enquiry, or on their profile page, where they can also withdraw. Changing or removing the phone number withdraws consent. The owner sees the status on enquiries and, for every customer, in the Customers export, but can't change it.
+
+Any future sender must call `whatsapp_recipient(customer_id)` with the secret key immediately before each message, and send only to the number it returns. `null` means don't send. Never send to an enquiry's `contact_phone`.
 
 ### Importing the official menu
 
@@ -172,6 +183,19 @@ Colour tokens: `ivory` (backgrounds), `forest` (primary), `burgundy` (accent and
 8. 🚧 PDF quotations and in-app notifications: `api/quotation-pdf.js` builds an A4 PDF of any quotation version on the server (pdfkit, embedded Noto Sans for ₹). It reads with the caller's own session, so RLS decides access: customers get only versions sent to them, and the owner can also preview drafts. Anything else is a plain 404. The PDF prints the database's saved totals, the total in words (lakh/crore), and the customer, event and business details. Superseded, withdrawn, declined, expired and draft versions are watermarked. The layout follows the company letterhead (logo in `api/_assets`, address, mobile numbers). A version without its own terms prints the standard notes from `src/constants/business.js`, with the payment note built from that quotation's advance and balance. Download buttons are on the customer quotation page and the owner's quotation page and editor. In-app notifications: a large panel that opens after every sign-in (customer and owner) and from the bell, with an unread count, live updates (Supabase Realtime), full messages, links and read/unread controls; a notification history page (also delete); and a latest-notifications card on both dashboards. Opening the panel never marks anything as read. Links in notifications are followed only within the app. Email notifications are planned for a later phase. Pending: apply `…_notifications.sql` and `…_notifications_mark_unread.sql`, live checks, and a production PDF download after deploy
 9. 🚧 Security, responsiveness and end-to-end testing: security headers on every response (`vercel.json`: a strict Content-Security-Policy with no inline or eval scripts, no framing, HSTS, nosniff, a strict referrer policy, a locked-down permissions policy, COOP) and long-lived caching for hashed assets. A Playwright suite (see [Testing](#testing)) covers the headers, route guards, open redirects, RLS spot checks, API auth, phone and desktop layouts of every main page, and the full enquiry → quotation → PDF → acceptance flow. Fixed: the notification panel ran off the left edge of the screen on phones. Migration `…_server_cleanup_deletes.sql` lets server-side roles (never app users) delete sent quotation versions, so test data can be removed. 59 tests pass locally against the live project (23 Nov 2026). Pending: apply the migration, check the headers on the deployed site (sign-in, menu photos, PDF download, live notifications)
 10. ✅ Owner data export: `/admin/export` downloads customers, enquiries and events, or everything, as Excel workbooks built in the browser. It is read-only and uses the owner's own session, so RLS decides access. Text that looks like a formula is stored as plain text
+
+### Quotation negotiation
+
+A customer with an open quotation can use "Request Better Price" to send a budget, a new guest count or menu changes, with a message. It never changes the quotation, which they can still accept meanwhile. One request can be open at a time. The owner sees requests on the dashboard, under Enquiries → Price requests, and on the quotation, and answers by:
+
+- **Accept or counter-propose**: opens a revision in the quotation editor. Sending it creates a new locked version with its own PDF and notifies the customer. "Accept" fills in the customer's terms first, and the database refuses to call it an acceptance if the total is above their budget or the guest count differs.
+- **Reject**: the quotation stays open unchanged.
+
+The customer then accepts or declines through the usual workflow. Each step is logged with the user, time, amount and message in `quotation_negotiations`, which nobody can edit through the API. The history appears on the quotation, in the Customer & Event Master and in the Excel exports.
+
+### Customer & Event Master
+
+`/admin/master` has one row per event, plus one row for each customer without an event. `/admin/master/:customerId` shows one customer's complete record. Both are read-only and use the owner's own session, so RLS decides access. The page and its Excel file (Customer Master, Event Master, Consolidated Customer & Event) are built from the same rows in `src/export/master.js`, and the Excel columns reuse the ones from the data export. Every row of every table is read, and paging only limits what is drawn. The Excel file ignores the page's filters. The database has no payment records, so an accepted quotation shows its advance and balance payable with payment status "Not recorded".
 
 ## Deployment (Vercel)
 

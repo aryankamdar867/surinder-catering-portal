@@ -7,6 +7,7 @@ import Alert from '@/components/feedback/Alert.jsx'
 import ConfirmDialog from '@/components/feedback/ConfirmDialog.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import StatusScreen from '@/components/feedback/StatusScreen.jsx'
+import { NegotiationStatusBadge } from '@/components/quotation/NegotiationHistory.jsx'
 import { QuotationStatusBadge } from '@/components/quotation/QuotationDocument.jsx'
 import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
@@ -28,6 +29,7 @@ import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency, formatDate } from '@/utils/format.js'
 import { isExpired } from '@/utils/quotation.js'
 import AdminNotes from './AdminNotes.jsx'
+import WhatsappCard from './WhatsappCard.jsx'
 
 const timestamp = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 const QUOTABLE = ['submitted', 'under_review']
@@ -77,6 +79,7 @@ function QuotationCard({ enquiry, onCreate, creating }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-ink-900">{quote.quotation_number}</span>
           <QuotationStatusBadge status={status} />
+          <NegotiationStatusBadge entries={quote.negotiations} />
           {draft && quote.status !== 'draft' && <Badge>Revision {draft.version_number} in draft</Badge>}
         </div>
         {current ? (
@@ -278,6 +281,8 @@ export default function AdminEnquiryDetailPage() {
         </div>
 
         <div className="space-y-6">
+          <WhatsappCard customer={enquiry.customer} />
+
           <AdminNotes
             enquiryId={enquiry.id}
             notes={enquiry.notes}

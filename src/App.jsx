@@ -29,6 +29,8 @@ const CatalogueGroupsPage = lazy(() => import('@/pages/admin/CatalogueGroupsPage
 const AdminEnquiriesPage = lazy(() => import('@/pages/admin/enquiries/AdminEnquiriesPage.jsx'))
 const AdminEnquiryDetailPage = lazy(() => import('@/pages/admin/enquiries/AdminEnquiryDetailPage.jsx'))
 const QuotationPage = lazy(() => import('@/pages/admin/quotations/QuotationPage.jsx'))
+const CustomerEventMasterPage = lazy(() => import('@/pages/admin/master/CustomerEventMasterPage.jsx'))
+const CustomerRecordPage = lazy(() => import('@/pages/admin/master/CustomerRecordPage.jsx'))
 const DataExportPage = lazy(() => import('@/pages/admin/DataExportPage.jsx'))
 
 export default function App() {
@@ -77,6 +79,8 @@ export default function App() {
               <Route path="dishes/new" element={<DishFormPage />} />
               <Route path="dishes/:id" element={<DishFormPage />} />
               <Route path="catalogue" element={<CatalogueGroupsPage />} />
+              <Route path="master" element={<CustomerEventMasterPage />} />
+              <Route path="master/:customerId" element={<CustomerRecordPage />} />
               <Route path="export" element={<DataExportPage />} />
             </Route>
           </Route>

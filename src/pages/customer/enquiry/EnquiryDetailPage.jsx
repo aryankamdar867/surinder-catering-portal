@@ -11,6 +11,7 @@ import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
+import { NegotiationStatusBadge } from '@/components/quotation/NegotiationHistory.jsx'
 import { QuotationStatusBadge } from '@/components/quotation/QuotationDocument.jsx'
 import { QUANTITY_UNITS } from '@/constants/catalogue.js'
 import { BUDGET_FLEXIBILITY, CANCELLABLE_STATUSES, ENQUIRY_STATUS, SERVICE_TYPES, eventTitle } from '@/constants/enquiry.js'
@@ -123,6 +124,7 @@ export default function EnquiryDetailPage() {
                       {status === 'sent' ? 'Your quotation is ready' : `Quotation ${q.quotation_number}`}
                     </span>
                     <QuotationStatusBadge status={status} />
+                    <NegotiationStatusBadge entries={q.negotiations} />
                   </span>
                   {q.current && (
                     <span className="mt-0.5 block text-sm text-ink-500">

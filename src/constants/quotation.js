@@ -10,6 +10,36 @@ export const QUOTATION_STATUS = {
   expired: { label: 'Expired', tone: 'neutral' },
 }
 
+/** What a customer can ask for. Keys match quotation_negotiations.request_types. */
+export const REQUEST_TYPES = {
+  price: { label: 'Better price', hint: 'A lower total for the same event' },
+  menu: { label: 'Menu changes', hint: 'Swap, add or remove dishes' },
+  guests: { label: 'Guest count', hint: 'A different number of guests' },
+}
+
+/** One line of the negotiation history. Keys match quotation_negotiations.kind, plus 'sent' for a version. */
+export const NEGOTIATION_KINDS = {
+  sent: 'Quotation sent',
+  request: 'Changes requested',
+  accept: 'Request accepted, revised quotation sent',
+  counter: 'Counter-offer sent',
+  reject: 'Request rejected, quotation unchanged',
+  customer_accepted: 'Quotation accepted',
+  customer_declined: 'Quotation declined',
+  withdrawn: 'Quotation withdrawn',
+}
+
+/** Where a negotiation stands (see negotiationStatus() in utils/negotiation.js). */
+export const NEGOTIATION_STATUS = {
+  pending: { label: 'Request under review', tone: 'gold' },
+  agreed: { label: 'Request accepted', tone: 'forest' },
+  countered: { label: 'Counter-offer sent', tone: 'gold' },
+  rejected: { label: 'Request rejected', tone: 'burgundy' },
+  closed_accepted: { label: 'Agreed', tone: 'forest' },
+  closed_declined: { label: 'Declined by customer', tone: 'burgundy' },
+  closed_withdrawn: { label: 'Withdrawn', tone: 'neutral' },
+}
+
 export const PRICING_MODES = {
   itemised: { label: 'Itemised', hint: 'Each item priced by quantity' },
   per_person: { label: 'Per person', hint: 'One rate × guests; item prices optional' },

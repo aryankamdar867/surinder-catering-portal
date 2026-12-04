@@ -1,22 +1,28 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CalendarDays, ChevronRight, ClipboardList, FileText, Phone, Search, TriangleAlert, Users } from 'lucide-react'
 import EmptyState from '@/components/feedback/EmptyState.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import StatusScreen from '@/components/feedback/StatusScreen.jsx'
+import { NegotiationStatusBadge } from '@/components/quotation/NegotiationHistory.jsx'
 import { QuotationStatusBadge } from '@/components/quotation/QuotationDocument.jsx'
+import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Field from '@/components/ui/Field.jsx'
 import { FilterChip } from '@/components/ui/FilterChips.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import { eventTitle } from '@/constants/enquiry.js'
 import { ENQUIRY_FILTERS } from '@/constants/quotation.js'
+import { whatsappStatus } from '@/constants/whatsapp.js'
 import { useAsync } from '@/hooks/useAsync.js'
 import EnquiryStatusBadge from '@/pages/customer/enquiry/EnquiryStatusBadge.jsx'
 import { listAllEnquiries } from '@/services/adminEnquiryService.js'
 import { formatEventDate, todayInIndia } from '@/utils/dates.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatDate } from '@/utils/format.js'
+import { openRequest } from '@/utils/negotiation.js'
+
+const hasOpenRequest = (enq) => enq.quotations.some((q) => openRequest(q.negotiations))
 
 function matches(enq, term) {
   if (!term) return true
@@ -26,7 +32,9 @@ function matches(enq, term) {
 
 export default function AdminEnquiriesPage() {
   const { data: enquiries, error, loading, reload } = useAsync(listAllEnquiries)
-  const [filter, setFilter] = useState('open')
+  const [params] = useSearchParams()
+  // The dashboard links straight to the price requests.
+  const [filter, setFilter] = useState(params.get('filter') === 'requests' ? 'requests' : 'open')
   const [query, setQuery] = useState('')
 
   const counts = useMemo(() => {
@@ -34,6 +42,7 @@ export default function AdminEnquiriesPage() {
     for (const [key, , statuses] of ENQUIRY_FILTERS) {
       result[key] = enquiries?.filter((e) => statuses.includes(e.status)).length ?? 0
     }
+    result.requests = enquiries?.filter(hasOpenRequest).length ?? 0
     return result
   }, [enquiries])
 
@@ -41,7 +50,7 @@ export default function AdminEnquiriesPage() {
     if (!enquiries) return []
     const statuses = ENQUIRY_FILTERS.find(([key]) => key === filter)?.[2]
     const term = query.trim().toLowerCase()
-    const list = enquiries.filter((e) => (!statuses || statuses.includes(e.status)) && matches(e, term))
+    const list = enquiries.filter((e) => (filter === 'requests' ? hasOpenRequest(e) : !statuses || statuses.includes(e.status)) && matches(e, term))
     // Open work: soonest event first. Everything else: newest enquiry first (server order).
     if (filter === 'open' || filter === 'confirmed') {
       return [...list].sort((a, b) => (a.event?.event_date ?? '').localeCompare(b.event?.event_date ?? ''))
@@ -87,6 +96,9 @@ export default function AdminEnquiriesPage() {
                   {label} <span className="opacity-70">({counts[key]})</span>
                 </FilterChip>
               ))}
+              <FilterChip active={filter === 'requests'} onClick={() => setFilter('requests')}>
+                Price requests <span className="opacity-70">({counts.requests})</span>
+              </FilterChip>
               <FilterChip active={filter === 'all'} onClick={() => setFilter('all')}>
                 All <span className="opacity-70">({enquiries.length})</span>
               </FilterChip>
@@ -106,7 +118,7 @@ export default function AdminEnquiriesPage() {
             <EmptyState
               icon={Search}
               title="Nothing here"
-              message={query ? 'No enquiries match your search.' : 'No enquiries have this status.'}
+              message={query ? 'No enquiries match your search.' : filter === 'requests' ? 'No customer is waiting for an answer on price or changes.' : 'No enquiries have this status.'}
               action={
                 (query || filter !== 'all') && (
                   <Button
@@ -125,6 +137,7 @@ export default function AdminEnquiriesPage() {
             <ul className="space-y-3" aria-label="Enquiries">
               {visible.map((enq) => {
                 const quote = enq.quotations[0]
+                const whatsapp = whatsappStatus(enq.customer)
                 const past = enq.event?.event_date && enq.event.event_date < today
                 return (
                   <li key={enq.id}>
@@ -156,11 +169,13 @@ export default function AdminEnquiriesPage() {
                             <Phone className="size-4 text-ink-400" aria-hidden="true" />
                             {enq.contact_phone}
                           </span>
+                          <Badge tone={whatsapp.tone}>WhatsApp: {whatsapp.label}</Badge>
                           {quote && (
                             <span className="inline-flex items-center gap-1.5">
                               <FileText className="size-4 text-ink-400" aria-hidden="true" />
                               {quote.quotation_number}
                               <QuotationStatusBadge status={quote.status} />
+                              <NegotiationStatusBadge entries={quote.negotiations} />
                             </span>
                           )}
                         </div>

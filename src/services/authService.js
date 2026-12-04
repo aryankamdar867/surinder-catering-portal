@@ -4,15 +4,20 @@ const appUrl = (path) => `${window.location.origin}${path}`
 
 /**
  * Register a customer. Name/phone go into user metadata; the database trigger
- * copies them into public.profiles (role is always 'customer').
+ * copies them into public.profiles (role is always 'customer'). WhatsApp consent is
+ * recorded the same way, only when the box was ticked.
  * Returns { needsConfirmation } – true when the user must click the email link.
  */
-export async function signUp({ fullName, email, phone, password }) {
+export async function signUp({ fullName, email, phone, password, whatsappOptIn = false }) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { full_name: fullName, ...(phone ? { phone } : {}) },
+      data: {
+        full_name: fullName,
+        ...(phone ? { phone } : {}),
+        ...(phone && whatsappOptIn === true ? { whatsapp_opt_in: true } : {}),
+      },
       emailRedirectTo: appUrl('/account'),
     },
   })

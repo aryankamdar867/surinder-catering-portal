@@ -76,7 +76,8 @@ async function expectLargeAndOnScreen(page, panel, isMobile) {
 
 test.beforeAll(async () => {
   for (const role of ['customer', 'admin']) ids[role] = (await findUserId(ACCOUNTS[role].email)).id
-  await removeTestRows()
+  // Start empty: specs that ran earlier leave notifications for this test-only customer.
+  ok(await adminDb.from('notifications').delete().eq('recipient_id', ids.customer))
   adminUnreadBefore = ok(await adminDb.from('notifications').select('id').eq('recipient_id', ids.admin).is('read_at', null)).map((n) => n.id)
 })
 

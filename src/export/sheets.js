@@ -1,12 +1,16 @@
-import { ALLERGENS, DIETARY_LABELS, PRICING_UNITS, TIERS } from '../constants/catalogue.js'
+import { ALLERGENS, DIETARY_LABELS, PRICING_UNITS, QUANTITY_UNITS, TIERS } from '../constants/catalogue.js'
 import { BUDGET_FLEXIBILITY, ENQUIRY_STATUS, EVENT_TYPES, SERVICE_TYPES } from '../constants/enquiry.js'
-import { DISCOUNT_TYPES, PRICING_MODES, QUOTATION_STATUS } from '../constants/quotation.js'
+import { DISCOUNT_TYPES, NEGOTIATION_KINDS, NEGOTIATION_STATUS, PRICING_MODES, QUOTATION_STATUS, REQUEST_TYPES } from '../constants/quotation.js'
+import { WHATSAPP_SOURCES, whatsappStatus } from '../constants/whatsapp.js'
+import { PAYMENT_STATUS, buildMasterRows } from './master.js'
+import { latestEntry, negotiationStatus } from '../utils/negotiation.js'
 
 // Turns the raw database rows fetched by dataExportService into worksheet definitions
 // ({ name, columns, rows }) for src/export/xlsx.js. Pure functions: no network, no DOM.
 //
 // `data` = { profiles, enquiries, eventDetails, menuSelections, statusHistory, adminNotes,
-//            quotations, quotationVersions, quotationItems, dishes, categories, cuisines }
+//            quotations, quotationVersions, quotationItems, quotationNegotiations,
+//            dishes, categories, cuisines }
 // Every record of every status is exported; nothing is filtered out.
 
 const label = (map, key) => (key == null ? null : (map[key]?.label ?? map[key] ?? key))
@@ -40,6 +44,10 @@ export function indexData(data) {
   const versionsByQuotation = groupBy(data.quotationVersions, 'quotation_id')
   const selectionsByEnquiry = groupBy(data.menuSelections, 'enquiry_id')
   const enquiriesByCustomer = groupBy(data.enquiries, 'customer_id')
+  const negotiationsByQuotation = groupBy([...data.quotationNegotiations].sort((a, b) => a.id - b.id), 'quotation_id')
+  const itemsByVersion = groupBy(data.quotationItems, 'version_id')
+  // There is one quotation per enquiry (create_quotation()); if that ever changes, the latest is used.
+  const quotationOf = (enquiryId) => quotationsByEnquiry.get(enquiryId)?.at(-1) ?? null
   const currentVersion = (q) => (q?.current_version_id ? versions.get(q.current_version_id) : null)
   const person = (id) => {
     const p = id ? profiles.get(id) : null
@@ -47,12 +55,13 @@ export function indexData(data) {
   }
   return {
     profiles, enquiries, events, versions, quotations, quotationsByEnquiry, versionsByQuotation,
-    selectionsByEnquiry, enquiriesByCustomer, currentVersion, person,
+    selectionsByEnquiry, enquiriesByCustomer, itemsByVersion, negotiationsByQuotation, quotationOf, currentVersion, person,
   }
 }
 
-export function customersSheet(data, ix = indexData(data)) {
-  const rows = data.profiles.filter((p) => p.role === 'customer').sort(asc('created_at'))
+const customerRows = (data) => data.profiles.filter((p) => p.role === 'customer').sort(asc('created_at'))
+
+export function customersSheet(data, ix = indexData(data), rows = customerRows(data)) {
   const quotationsByCustomer = groupBy(data.quotations, 'customer_id')
   const stats = (p) => {
     const enquiries = ix.enquiriesByCustomer.get(p.id) ?? []
@@ -75,6 +84,10 @@ export function customersSheet(data, ix = indexData(data)) {
       col('Full name', (p) => p.full_name),
       col('Email', (p) => p.email),
       col('Phone', (p) => p.phone),
+      col('WhatsApp consent', (p) => whatsappStatus(p).label),
+      col('WhatsApp consent given (IST)', (p) => p.whatsapp_consent_at, 'datetime'),
+      col('WhatsApp consent source', (p) => label(WHATSAPP_SOURCES, p.whatsapp_consent_source)),
+      col('WhatsApp consent withdrawn (IST)', (p) => p.whatsapp_withdrawn_at, 'datetime'),
       col('Address', (p) => p.address),
       col('Company', (p) => p.company_name),
       col('GSTIN', (p) => p.gst_number),
@@ -94,10 +107,7 @@ export function customersSheet(data, ix = indexData(data)) {
 export function enquiriesSheet(data, ix = indexData(data)) {
   const rows = [...data.enquiries].sort(desc('submitted_at'))
   const ev = (e) => ix.events.get(e.id) ?? {}
-  const quote = (e) => {
-    const list = ix.quotationsByEnquiry.get(e.id) ?? []
-    return list[list.length - 1] ?? null
-  }
+  const quote = (e) => ix.quotationOf(e.id)
   return {
     name: 'Enquiries & Events',
     rows,
@@ -322,6 +332,39 @@ export function quotationItemsSheet(data, ix = indexData(data)) {
   }
 }
 
+const BY = { customer: 'Customer', admin: 'Owner' }
+const requestTypes = (n) => n.request_types.map((t) => REQUEST_TYPES[t]?.label ?? t)
+
+/** Every request, counter-offer and answer, oldest first within each quotation. */
+export function negotiationsSheet(data, ix = indexData(data)) {
+  const rows = [...data.quotationNegotiations].sort(
+    (a, b) =>
+      String(ix.quotations.get(b.quotation_id)?.created_at ?? '').localeCompare(String(ix.quotations.get(a.quotation_id)?.created_at ?? '')) ||
+      a.quotation_id.localeCompare(b.quotation_id) ||
+      a.id - b.id,
+  )
+  const q = (n) => ix.quotations.get(n.quotation_id) ?? {}
+  return {
+    name: 'Quotation Negotiations',
+    rows,
+    columns: [
+      col('Quotation no.', (n) => q(n).quotation_number),
+      col('Enquiry no.', (n) => ix.enquiries.get(q(n).enquiry_id)?.enquiry_number),
+      col('Date (IST)', (n) => n.created_at, 'datetime'),
+      col('By', (n) => BY[n.actor_role]),
+      col('User', (n) => ix.person(n.actor_id)),
+      col('Action', (n) => NEGOTIATION_KINDS[n.kind] ?? n.kind),
+      col('Asked for', requestTypes),
+      col('Amount (₹)', (n) => n.amount, 'money'),
+      col('Guests', (n) => n.guest_count, 'integer'),
+      col('Message', (n) => n.message),
+      col('Version', (n) => ix.versions.get(n.version_id)?.version_number, 'integer'),
+      col('Version ID', (n) => n.version_id),
+      col('Quotation ID', (n) => n.quotation_id),
+    ],
+  }
+}
+
 export function dishesSheet(data) {
   const categories = byKey(data.categories)
   const cuisines = byKey(data.cuisines)
@@ -354,6 +397,85 @@ export function dishesSheet(data) {
       col('Dish ID', (d) => d.id),
     ],
   }
+}
+
+// Excel cells hold 32,767 characters. A list that can't fit says how many entries are left out
+// rather than being cut off silently.
+const LIST_CELL_CHARS = 32_000
+function listText(parts, separator) {
+  let text = ''
+  for (const [n, part] of parts.entries()) {
+    if (text.length + part.length > LIST_CELL_CHARS) return `${text}${separator}… and ${parts.length - n} more (see the Data export page)`
+    text += (n ? separator : '') + part
+  }
+  return text
+}
+
+export const menuText = (items) =>
+  listText(items.map((i) => `${i.dish_name} (${[Number(i.quantity), QUANTITY_UNITS[i.pricing_unit]].filter(Boolean).join(' ')})`), '; ')
+
+const istTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
+/** One line per step: when, who, what, how much and their message. */
+export const negotiationText = (entries) =>
+  listText(
+    entries.map((n) =>
+      [
+        `${istTime.format(new Date(n.created_at))} ${BY[n.actor_role]}: ${NEGOTIATION_KINDS[n.kind] ?? n.kind}`,
+        requestTypes(n).join(', '),
+        n.amount !== null && rupees.format(n.amount),
+        n.guest_count !== null && `${n.guest_count} guests`,
+        n.message && `"${n.message}"`,
+      ].filter(Boolean).join(' | '),
+    ),
+    '\n',
+  )
+
+/**
+ * Customer & Event Master workbook. The customer and event columns are the ones from the
+ * Customers and Enquiries & Events sheets, so a column added there appears here too.
+ */
+export function masterSheets(data, ix = indexData(data)) {
+  const rows = buildMasterRows(data, ix)
+  const customers = [...new Map(rows.map((r) => [r.customer.id, r.customer])).values()]
+  const customerSheet = customersSheet(data, ix, customers)
+  const isId = (c) => c.header.endsWith(' ID')
+  const idsLast = (columns) => [...columns.filter((c) => !isId(c)), ...columns.filter(isId)]
+  // Reuse a column on master rows: blank when the row has no such record.
+  const on = (pick) => (c) => ({ ...c, value: (r) => (pick(r) ? c.value(pick(r)) : null) })
+
+  const eventColumns = idsLast([
+    // Replaced below: the master shows a sent quotation past its date as expired.
+    ...enquiriesSheet(data, ix).columns.filter((c) => c.header !== 'Quotation status').map(on((r) => r.enquiry)),
+    col('Quotation status', (r) => label(QUOTATION_STATUS, r.quotationStatus)),
+    col('Quotation version', (r) => r.version?.version_number, 'integer'),
+    col('Quotation valid until', (r) => r.version?.valid_until, 'date'),
+    col('Customer replied (IST)', (r) => r.quotation?.responded_at, 'datetime'),
+    col('Advance payable (₹)', (r) => r.version?.advance_amount, 'money'),
+    col('Balance payable (₹)', (r) => r.version?.balance_amount, 'money'),
+    col('Payment status', (r) => label(PAYMENT_STATUS, r.payment)),
+    col('Negotiation status', (r) => label(NEGOTIATION_STATUS, negotiationStatus(r.negotiations))),
+    col('Last requested budget (₹)', (r) => latestEntry(r.negotiations.filter((n) => n.amount !== null && n.kind === 'request'))?.amount, 'money'),
+    col('Negotiation history', (r) => negotiationText(r.negotiations)),
+    col('Selected menu', (r) => menuText(r.menu)),
+    col('Quoted menu', (r) => menuText(r.quotedItems)),
+  ])
+
+  const eventHeaders = new Set(eventColumns.map((c) => c.header))
+  const customerColumns = customerSheet.columns.map(on((r) => r.customer))
+  const repeated = new Set(['Account name', 'Account email', 'Customer ID']) // already in the customer columns
+  return [
+    { ...customerSheet, name: 'Customer Master' },
+    { name: 'Event Master', rows: rows.filter((r) => r.enquiry).sort((a, b) => desc('submitted_at')(a.enquiry, b.enquiry)), columns: eventColumns },
+    {
+      name: 'Consolidated Customer & Event', // Excel allows 31 characters
+      rows,
+      columns: idsLast([
+        ...customerColumns.map((c) => (eventHeaders.has(c.header) && !isId(c) ? { ...c, header: `Account ${c.header}` } : c)),
+        ...eventColumns.filter((c) => !repeated.has(c.header)),
+      ]),
+    },
+  ]
 }
 
 /** First sheet of the full workbook: when, who, and how many rows each sheet holds. */
@@ -398,15 +520,21 @@ export const EXPORTS = {
   quotations: {
     title: 'Quotations',
     file: 'quotations',
-    tables: ['profiles', 'enquiries', 'eventDetails', 'quotations', 'quotationVersions', 'quotationItems'],
-    build: (data, ix) => [quotationsSheet(data, ix), quotationVersionsSheet(data, ix), quotationItemsSheet(data, ix)],
+    tables: ['profiles', 'enquiries', 'eventDetails', 'quotations', 'quotationVersions', 'quotationItems', 'quotationNegotiations'],
+    build: (data, ix) => [quotationsSheet(data, ix), quotationVersionsSheet(data, ix), quotationItemsSheet(data, ix), negotiationsSheet(data, ix)],
+  },
+  master: {
+    title: 'Customer & Event Master',
+    file: 'customer-event-master',
+    tables: ['profiles', 'enquiries', 'eventDetails', 'menuSelections', 'quotations', 'quotationVersions', 'quotationItems', 'quotationNegotiations'],
+    build: (data, ix) => masterSheets(data, ix),
   },
   all: {
     title: 'All data',
     file: 'all-data',
     tables: [
       'profiles', 'enquiries', 'eventDetails', 'menuSelections', 'statusHistory', 'adminNotes',
-      'quotations', 'quotationVersions', 'quotationItems', 'dishes', 'categories', 'cuisines',
+      'quotations', 'quotationVersions', 'quotationItems', 'quotationNegotiations', 'dishes', 'categories', 'cuisines',
     ],
     build: (data, ix) => [
       customersSheet(data, ix),
@@ -417,17 +545,27 @@ export const EXPORTS = {
       quotationsSheet(data, ix),
       quotationVersionsSheet(data, ix),
       quotationItemsSheet(data, ix),
+      negotiationsSheet(data, ix),
       dishesSheet(data),
     ],
     summary: true,
   },
 }
 
-/** Build the sheets for one export. Tables an export doesn't fetch are treated as empty. */
+/** Tables an export doesn't fetch are treated as empty. */
+const withAllTables = (partialData) => Object.fromEntries(EXPORTS.all.tables.map((t) => [t, partialData[t] ?? []]))
+
+/** The rows shown on the Customer & Event Master page (the same ones its Excel file is built from). */
+export function masterRows(partialData) {
+  const data = withAllTables(partialData)
+  return buildMasterRows(data, indexData(data))
+}
+
+/** Build the sheets for one export. */
 export function buildExportSheets(kind, partialData, meta) {
   const spec = EXPORTS[kind]
   if (!spec) throw new Error(`Unknown export: ${kind}`)
-  const data = Object.fromEntries(EXPORTS.all.tables.map((t) => [t, partialData[t] ?? []]))
+  const data = withAllTables(partialData)
   const ix = indexData(data)
   const sheets = spec.build(data, ix)
   return spec.summary ? [summarySheet(sheets, meta), ...sheets] : sheets

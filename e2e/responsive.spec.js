@@ -6,7 +6,7 @@ import { authFile, expect, horizontalOverflow, test } from './support/fixtures.j
 const PAGES = {
   guest: ['/', '/login', '/register', '/forgot-password', '/admin/login', '/no-such-page'],
   customer: ['/account', '/account/menu', '/account/enquiries', '/account/enquiries/new', '/account/notifications', '/account/profile'],
-  admin: ['/admin', '/admin/enquiries', '/admin/dishes', '/admin/dishes/new', '/admin/catalogue', '/admin/notifications', '/admin/export'],
+  admin: ['/admin', '/admin/enquiries', '/admin/dishes', '/admin/dishes/new', '/admin/catalogue', '/admin/notifications', '/admin/master', '/admin/export'],
 }
 
 async function checkFits(page, path) {

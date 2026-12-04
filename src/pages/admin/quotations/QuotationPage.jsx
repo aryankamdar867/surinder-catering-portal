@@ -7,6 +7,7 @@ import ConfirmDialog from '@/components/feedback/ConfirmDialog.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import StatusScreen from '@/components/feedback/StatusScreen.jsx'
 import DownloadPdfButton from '@/components/quotation/DownloadPdfButton.jsx'
+import NegotiationHistory from '@/components/quotation/NegotiationHistory.jsx'
 import QuotationDocument, { QuotationStatusBadge } from '@/components/quotation/QuotationDocument.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
@@ -20,7 +21,9 @@ import { createRevision, discardDraft, getQuotation, withdrawQuotation } from '@
 import { formatEventDate } from '@/utils/dates.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency, formatDate } from '@/utils/format.js'
+import { openRequest } from '@/utils/negotiation.js'
 import { currentVersion, displayStatus, draftVersion } from '@/utils/quotation.js'
+import NegotiationRequestCard from './NegotiationRequestCard.jsx'
 import QuotationEditor from './QuotationEditor.jsx'
 
 const OPEN_ENQUIRY = ['submitted', 'under_review', 'quoted']
@@ -115,6 +118,8 @@ export default function QuotationPage() {
   const [confirm, setConfirm] = useState(null) // 'withdraw'
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  // How the owner chose to answer the open request; the editor starts from it, once.
+  const [intent, setIntent] = useState(null) // 'accept' | 'counter'
 
   if (loading && !data) return <PageLoader label="Loading quotation…" />
   if (error && !data) {
@@ -143,12 +148,19 @@ export default function QuotationPage() {
   const status = displayStatus(quotation)
   const enquiryOpen = OPEN_ENQUIRY.includes(quotation.enquiry.status)
   const canRevise = !draft && quotation.status !== 'accepted' && enquiryOpen
+  const request = openRequest(quotation.negotiations)
   const enquiryPath = `/admin/enquiries/${quotation.enquiry_id}`
 
-  async function revise() {
+  function refresh() {
+    setIntent(null)
+    reload()
+  }
+
+  async function revise(answer = null) {
     setBusy(true)
     try {
       await createRevision(quotation.id)
+      setIntent(answer)
       reload()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -212,7 +224,7 @@ export default function QuotationPage() {
                 </Button>
               )}
               {canRevise && (
-                <Button size="sm" onClick={revise} loading={busy && !confirm}>
+                <Button size="sm" onClick={() => revise()} loading={busy && !confirm}>
                   <FilePen className="size-4" aria-hidden="true" />
                   Create revision
                 </Button>
@@ -223,6 +235,20 @@ export default function QuotationPage() {
       />
 
       <EnquirySummary enquiry={quotation.enquiry} />
+
+      {request && (
+        <NegotiationRequestCard
+          key={request.id}
+          quotation={quotation}
+          request={request}
+          current={current}
+          editing={Boolean(draft) && enquiryOpen}
+          canRevise={canRevise}
+          busy={busy}
+          onRevise={revise}
+          onRejected={refresh}
+        />
+      )}
 
       {['accepted', 'rejected'].includes(quotation.status) && quotation.responded_at && (
         <Alert tone={quotation.status === 'accepted' ? 'success' : 'warning'} className="mb-6" title={`Customer ${quotation.status === 'accepted' ? 'accepted' : 'declined'} on ${formatDate(quotation.responded_at)}`}>
@@ -252,9 +278,11 @@ export default function QuotationPage() {
           quotation={quotation}
           version={draft}
           dishes={dishes ?? []}
-          onSaved={reload}
-          onSent={reload}
-          onDiscarded={(deleted) => (deleted ? navigate(enquiryPath) : reload())}
+          request={request}
+          intent={intent}
+          onSaved={refresh}
+          onSent={refresh}
+          onDiscarded={(deleted) => (deleted ? navigate(enquiryPath) : refresh())}
         />
       ) : current ? (
         <Card>
@@ -270,6 +298,8 @@ export default function QuotationPage() {
       ) : (
         <p className="text-sm text-ink-500">This quotation has no sent version.</p>
       )}
+
+      <NegotiationHistory quotation={quotation} viewer="admin" className="mt-6" />
 
       <VersionHistory quotation={quotation} exclude={draft && enquiryOpen ? null : current?.id} />
 

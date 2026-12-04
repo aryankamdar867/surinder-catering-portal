@@ -8,12 +8,14 @@
 
 export const PAGE_SIZE = 1000
 
-export async function fetchAllRows(client, table, { pageSize = PAGE_SIZE, onPage, signal } = {}) {
+/** `select` must include `id`. `filter(query)` can narrow the rows, e.g. to one customer. */
+export async function fetchAllRows(client, table, { pageSize = PAGE_SIZE, select = '*', filter, onPage, signal } = {}) {
   const rows = []
   let lastId = null
   for (;;) {
     if (signal?.aborted) throw signal.reason ?? new Error('Export cancelled.')
-    let query = client.from(table).select('*').order('id', { ascending: true }).limit(pageSize)
+    let query = client.from(table).select(select).order('id', { ascending: true }).limit(pageSize)
+    if (filter) query = filter(query)
     if (lastId !== null) query = query.gt('id', lastId)
     const { data, error } = await query
     if (error) throw Object.assign(new Error(error.message), { code: error.code, table })

@@ -85,7 +85,7 @@ test.describe('as the owner', () => {
 
     expect(book.names).toEqual([
       'Summary', 'Customers', 'Enquiries & Events', 'Selected Dishes', 'Status History', 'Internal Notes',
-      'Quotations', 'Quotation Versions', 'Quotation Items', 'Menu Catalogue',
+      'Quotations', 'Quotation Versions', 'Quotation Items', 'Quotation Negotiations', 'Menu Catalogue',
     ])
 
     // Row counts equal the server's own counts (service role, bypassing RLS): nothing missed,
@@ -99,6 +99,7 @@ test.describe('as the owner', () => {
       Quotations: await liveCount('quotations'),
       'Quotation Versions': await liveCount('quotation_versions'),
       'Quotation Items': await liveCount('quotation_items'),
+      'Quotation Negotiations': await liveCount('quotation_negotiations'),
       'Menu Catalogue': await liveCount('dishes'),
     }
     const actual = Object.fromEntries(Object.keys(expected).map((name) => [name, book.rows(name)]))
@@ -127,7 +128,7 @@ test.describe('as the owner', () => {
     const cases = [
       ['Download Customers (Excel)', 'customers', ['Customers']],
       ['Download Events & enquiries (Excel)', 'events-and-enquiries', ['Enquiries & Events', 'Selected Dishes', 'Status History', 'Internal Notes']],
-      ['Download Quotations (Excel)', 'quotations', ['Quotations', 'Quotation Versions', 'Quotation Items']],
+      ['Download Quotations (Excel)', 'quotations', ['Quotations', 'Quotation Versions', 'Quotation Items', 'Quotation Negotiations']],
     ]
     for (const [button, file, sheets] of cases) {
       const { name, book } = await download(page, button)

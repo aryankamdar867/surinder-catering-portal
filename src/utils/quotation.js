@@ -1,4 +1,4 @@
-import { todayInIndia } from '@/utils/dates.js'
+import { todayInIndia } from './dates.js'
 
 // Live preview of quotation totals while the owner edits a draft. This mirrors
 // quotation_versions_before_write() in the database, which is the source of truth:

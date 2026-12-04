@@ -19,6 +19,7 @@ const TABLE_LABELS = {
   quotations: 'quotations',
   quotationVersions: 'quotation versions',
   quotationItems: 'quotation items',
+  quotationNegotiations: 'quotation negotiations',
   dishes: 'menu catalogue',
   categories: 'categories',
   cuisines: 'cuisines',
@@ -43,8 +44,8 @@ const SECTIONS = [
     kind: 'quotations',
     icon: FileText,
     title: 'Quotations',
-    description: 'Every quotation with all of its versions (drafts, sent and superseded) and each version’s line items and totals.',
-    sheets: ['Quotations', 'Quotation Versions', 'Quotation Items'],
+    description: 'Every quotation with all of its versions (drafts, sent and superseded) each version’s line items and totals, and every price negotiation.',
+    sheets: ['Quotations', 'Quotation Versions', 'Quotation Items', 'Quotation Negotiations'],
   },
 ]
 

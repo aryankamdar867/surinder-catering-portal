@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, PenLine, Plus, Save, Send, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, HandCoins, PenLine, Plus, Save, Send, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import Alert from '@/components/feedback/Alert.jsx'
 import ConfirmDialog from '@/components/feedback/ConfirmDialog.jsx'
@@ -18,6 +18,7 @@ import { cn } from '@/utils/cn.js'
 import { formatEventDate, todayInIndia } from '@/utils/dates.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency } from '@/utils/format.js'
+import { applyRequest, meetsRequest, requestSummary } from '@/utils/negotiation.js'
 import { computeTotals, lineTotal } from '@/utils/quotation.js'
 import DishPicker from './DishPicker.jsx'
 
@@ -113,8 +114,8 @@ function ItemRow({ item, index, count, perPerson, error, onChange, onRemove, onM
   const custom = !item.dish_id
   return (
     <li className="py-3">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_8rem_7rem_6.5rem_auto] sm:items-center">
-        <div className="col-span-2 sm:col-span-1">
+      <div className="grid grid-cols-2 gap-2 @[44rem]:grid-cols-[minmax(0,1fr)_5.5rem_8rem_7rem_6.5rem_auto] @[44rem]:items-center">
+        <div className="col-span-2 @[44rem]:col-span-1">
           <input
             aria-label={`Item ${index + 1} name`}
             className={inputClass(error && blank(item.dish_name))}
@@ -165,7 +166,7 @@ function ItemRow({ item, index, count, perPerson, error, onChange, onRemove, onM
         <p className="self-center text-right text-sm font-semibold text-ink-900">
           {total === null ? <span className="font-normal text-ink-400">—</span> : formatCurrency(total)}
         </p>
-        <div className="col-span-2 flex justify-end sm:col-span-1">
+        <div className="col-span-2 flex justify-end @[44rem]:col-span-1">
           <Button variant="ghost" size="sm" className="px-2" disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${item.dish_name || 'item'} up`}>
             <ArrowUp className="size-4" aria-hidden="true" />
           </Button>
@@ -195,16 +196,24 @@ function ItemRow({ item, index, count, perPerson, error, onChange, onRemove, onM
 /**
  * Edits the quotation's draft version. Saving replaces the draft's settings and items
  * in one database call; the parent remounts this component with the saved version.
+ *
+ * `request` is the customer's open request, if any: sending the revision answers it. With
+ * `intent` 'accept' the form starts with their budget and guest count filled in (unsaved).
  */
-export default function QuotationEditor({ quotation, version, dishes, onSaved, onSent, onDiscarded }) {
+export default function QuotationEditor({ quotation, version, dishes, request, intent, onSaved, onSent, onDiscarded }) {
   const initial = useMemo(() => toForm(version), [version])
-  const [form, setForm] = useState(initial)
+  const [form, setForm] = useState(() => (request && intent === 'accept' ? applyRequest(initial, request) : initial))
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(null) // 'save' | 'send' | 'discard'
   const [confirm, setConfirm] = useState(null) // 'send' | 'discard'
+  const [choice, setChoice] = useState(intent ?? 'accept')
+  const [message, setMessage] = useState('')
 
   const dirty = snapshot(form) !== snapshot(initial)
   const totals = computeTotals(form)
+  // An acceptance has to give the customer what they asked for (the database checks too).
+  const meets = Boolean(request) && meetsRequest(form, request)
+  const decision = meets ? choice : 'counter'
   const perPerson = form.pricing_mode === 'per_person'
   const selectedIds = useMemo(() => new Set(form.items.map((i) => i.dish_id).filter(Boolean)), [form.items])
   const missingPrices = !perPerson && form.items.some((i) => blank(i.unit_price))
@@ -297,7 +306,7 @@ export default function QuotationEditor({ quotation, version, dishes, onSaved, o
     setBusy('send')
     try {
       if (dirty) await saveQuotationDraft(quotation.id, form)
-      await sendQuotation(quotation.id)
+      await sendQuotation(quotation.id, request ? { decision, message } : null)
       toast.success(`${quotation.quotation_number} was sent to ${quotation.enquiry.contact_name}.`)
       onSent()
     } catch (err) {
@@ -377,8 +386,9 @@ export default function QuotationEditor({ quotation, version, dishes, onSaved, o
           />
           <CardBody className="space-y-4">
             {form.items.length > 0 ? (
-              <>
-                <div className="hidden grid-cols-[minmax(0,1fr)_5.5rem_8rem_7rem_6.5rem_7.5rem] gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-400 sm:grid">
+              // Columns depend on this card's width, not the screen's: the sidebars take a lot of it.
+              <div className="@container">
+                <div className="hidden grid-cols-[minmax(0,1fr)_5.5rem_8rem_7rem_6.5rem_7.5rem] gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-400 @[44rem]:grid">
                   <span>Item</span>
                   <span>Qty</span>
                   <span>Unit</span>
@@ -401,7 +411,7 @@ export default function QuotationEditor({ quotation, version, dishes, onSaved, o
                     />
                   ))}
                 </ul>
-              </>
+              </div>
             ) : (
               <p className={cn('rounded-xl border border-dashed px-4 py-6 text-center text-sm', errors.items ? 'border-burgundy-500 text-burgundy-600' : 'border-ivory-300 text-ink-500')}>
                 {errors.items ?? 'No items yet. Search the menu below or add a custom item.'}
@@ -561,6 +571,23 @@ export default function QuotationEditor({ quotation, version, dishes, onSaved, o
             />
             {missingPrices && <Alert tone="warning">Some items have no price. Add prices or switch to per-person pricing before sending.</Alert>}
             <p className="text-xs text-ink-400">Preview. Final totals are calculated when you save.</p>
+            {request && (
+              <div className="space-y-2 rounded-xl border border-gold-300 bg-gold-300/10 p-4 text-sm">
+                <p className="font-semibold text-ink-900">Customer's request</p>
+                <p className="text-ink-700">{requestSummary(request)}</p>
+                {meets ? (
+                  <p className="font-medium text-forest-700">This revision meets it.</p>
+                ) : (
+                  <>
+                    <p className="text-ink-700">This revision doesn't meet it, so it goes out as a counter-offer.</p>
+                    <Button variant="secondary" size="sm" onClick={() => setForm((f) => applyRequest(f, request))}>
+                      <HandCoins className="size-4" aria-hidden="true" />
+                      Fill in their terms
+                    </Button>
+                  </>
+                )}
+              </div>
+            )}
             <div className="flex flex-col gap-2">
               <Button onClick={() => check(true) && setConfirm('send')} disabled={Boolean(busy)}>
                 <Send className="size-4" aria-hidden="true" />
@@ -598,7 +625,40 @@ export default function QuotationEditor({ quotation, version, dishes, onSaved, o
               Once sent, this version can't be edited; changes need a new revision.
             </p>
             <p className="mt-3 text-base font-semibold text-ink-900">Total {formatCurrency(totals.total_amount)}</p>
-            {revision && <p className="mt-1">The previous version is replaced for the customer.</p>}
+            {revision && <p className="mt-1">The previous version is replaced for the customer. It stays in the history.</p>}
+            {request && (
+              <div className="mt-4 space-y-4">
+                <fieldset>
+                  <legend className="mb-2 font-medium text-ink-700">Send this as</legend>
+                  {[
+                    ['accept', 'Acceptance of their request', !meets],
+                    ['counter', 'Counter-offer', false],
+                  ].map(([value, label, disabled]) => (
+                    <label key={value} className={cn('flex items-center gap-2.5 py-1 text-ink-900', disabled && 'text-ink-400')}>
+                      <input
+                        type="radio"
+                        name="decision"
+                        value={value}
+                        checked={decision === value}
+                        disabled={disabled}
+                        onChange={() => setChoice(value)}
+                        className="accent-forest-700"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </fieldset>
+                <Field
+                  label="Message to the customer"
+                  optional
+                  as="textarea"
+                  rows={3}
+                  maxLength={1000}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                />
+              </div>
+            )}
           </>
         }
         confirmLabel={dirty ? 'Save and send' : 'Send'}

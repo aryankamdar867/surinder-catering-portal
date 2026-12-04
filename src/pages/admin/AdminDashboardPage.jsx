@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarCheck, ClipboardList, ShieldCheck, Tags, UtensilsCrossed } from 'lucide-react'
+import { ArrowRight, CalendarCheck, ClipboardList, HandCoins, ShieldCheck, Tags, UtensilsCrossed } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext.js'
 import RecentNotificationsCard from '@/components/notifications/RecentNotificationsCard.jsx'
 import Button from '@/components/ui/Button.jsx'
@@ -8,6 +8,7 @@ import { useAsync } from '@/hooks/useAsync.js'
 import { listAllEnquiries } from '@/services/adminEnquiryService.js'
 import { categories, cuisines, listDishes } from '@/services/catalogueService.js'
 import { todayInIndia } from '@/utils/dates.js'
+import { openRequest } from '@/utils/negotiation.js'
 
 async function loadStats() {
   const [dishes, categoryList, cuisineList, enquiries] = await Promise.all([
@@ -22,6 +23,7 @@ async function loadStats() {
     newEnquiries: count(['submitted']),
     inReview: count(['under_review']),
     awaiting: count(['quoted']),
+    requests: enquiries.filter((e) => e.quotations.some((q) => openRequest(q.negotiations))).length,
     upcoming: enquiries.filter((e) => e.status === 'confirmed' && e.event?.event_date >= today).length,
     dishes: dishes.length,
     available: dishes.filter((d) => d.is_available).length,
@@ -63,7 +65,7 @@ export default function AdminDashboardPage() {
     <>
       <PageHeader eyebrow="Owner portal" title={`Hello, ${firstName}`} description="Manage Surinder Caterers." />
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           icon={ClipboardList}
           label="Enquiries needing action"
@@ -71,6 +73,14 @@ export default function AdminDashboardPage() {
           detail={stats && `${stats.newEnquiries} new · ${stats.inReview} in review · ${stats.awaiting} awaiting the customer`}
           to="/admin/enquiries"
           cta="Review enquiries"
+        />
+        <StatCard
+          icon={HandCoins}
+          label="Price requests to answer"
+          value={show(stats?.requests)}
+          detail={stats && 'Customers asking for a better price or changes'}
+          to="/admin/enquiries?filter=requests"
+          cta="View requests"
         />
         <StatCard
           icon={CalendarCheck}

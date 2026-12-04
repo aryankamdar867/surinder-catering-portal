@@ -7,10 +7,13 @@ import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
 import Field from '@/components/ui/Field.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import PasswordField from '@/components/ui/PasswordField.jsx'
+import Switch from '@/components/ui/Switch.jsx'
+import { WHATSAPP_CONSENT_TEXT } from '@/constants/whatsapp.js'
 import { useForm } from '@/hooks/useForm.js'
 import { updatePassword } from '@/services/authService.js'
-import { updateProfile } from '@/services/profileService.js'
+import { setWhatsappConsent, updateProfile } from '@/services/profileService.js'
 import { getErrorMessage } from '@/utils/errors.js'
+import { formatDate } from '@/utils/format.js'
 import {
   PASSWORD_HINT,
   emptyToNull,
@@ -60,6 +63,10 @@ function DetailsForm() {
       setProfile(updated)
       reset(toFormValues(updated))
       toast.success('Your profile has been saved.')
+      // The database ends consent when the number it was given for changes.
+      if (profile.whatsapp_opt_in && !updated.whatsapp_opt_in) {
+        toast.info('WhatsApp updates are now off because your phone number changed. You can turn them on again on this page.')
+      }
     } catch (error) {
       setFailure(getErrorMessage(error))
     } finally {
@@ -97,6 +104,7 @@ function DetailsForm() {
               autoComplete="tel"
               optional
               placeholder="+91 98765 43210"
+              hint={profile.whatsapp_opt_in ? 'Changing this number turns off WhatsApp updates.' : undefined}
               value={values.phone}
               onChange={handleChange}
               error={errors.phone}
@@ -144,6 +152,46 @@ function DetailsForm() {
             </Button>
           </div>
         </form>
+      </CardBody>
+    </Card>
+  )
+}
+
+function WhatsappCard() {
+  const { profile, setProfile } = useAuth()
+  const [saving, setSaving] = useState(false)
+  const on = profile.whatsapp_opt_in
+
+  async function onChange(next) {
+    setSaving(true)
+    try {
+      const consent = await setWhatsappConsent(next, { source: 'profile', phone: profile.phone })
+      setProfile({ ...profile, ...consent })
+      toast.success(next ? 'WhatsApp updates are on.' : 'WhatsApp updates are off. We won’t message you there.')
+    } catch (error) {
+      toast.error(getErrorMessage(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader
+        title="WhatsApp updates"
+        action={
+          <Switch checked={on} onChange={onChange} label="WhatsApp updates" disabled={saving || (!on && !profile.phone)} />
+        }
+      />
+      <CardBody className="space-y-2 text-sm text-ink-500">
+        <p>{WHATSAPP_CONSENT_TEXT}. Optional, and you can turn it off at any time.</p>
+        <p className="text-xs text-ink-400">
+          {on
+            ? `On for ${profile.phone} since ${formatDate(profile.whatsapp_consent_at)}.`
+            : profile.phone
+              ? `Off. Turning this on allows messages to ${profile.phone}.`
+              : 'Off. Save a phone number in your personal details first.'}
+        </p>
       </CardBody>
     </Card>
   )
@@ -212,7 +260,10 @@ export default function ProfilePage() {
       <PageHeader eyebrow="My account" title="Profile" description="Manage your contact details and password." />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <DetailsForm />
-        <PasswordForm />
+        <div className="space-y-6">
+          <WhatsappCard />
+          <PasswordForm />
+        </div>
       </div>
     </>
   )

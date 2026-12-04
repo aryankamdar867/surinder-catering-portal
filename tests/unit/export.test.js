@@ -199,7 +199,7 @@ describe('export sheets', () => {
   test('the full workbook has every sheet, Summary first', () => {
     assert.deepEqual(all.map((s) => s.name), [
       'Summary', 'Customers', 'Enquiries & Events', 'Selected Dishes', 'Status History', 'Internal Notes',
-      'Quotations', 'Quotation Versions', 'Quotation Items', 'Menu Catalogue',
+      'Quotations', 'Quotation Versions', 'Quotation Items', 'Quotation Negotiations', 'Menu Catalogue',
     ])
   })
 
@@ -224,6 +224,24 @@ describe('export sheets', () => {
     assert.equal(cell(s, 'Enquiries', ravi), 3)
     assert.equal(cell(s, 'Quotations accepted', ravi), 1)
     assert.equal(cell(s, 'Accepted value (₹)', ravi), 55000, 'uses the accepted (current) version, not a superseded one')
+  })
+
+  test('customers sheet shows WhatsApp consent; anything but an explicit opt-in is not consent', () => {
+    const base = { role: 'customer', created_at: '2026-01-01T00:00:00Z' }
+    const given = { whatsapp_consent_at: '2026-12-03T10:00:00Z', whatsapp_consent_source: 'enquiry' }
+    const [s] = buildExportSheets('customers', {
+      profiles: [
+        { ...base, id: 'none', whatsapp_opt_in: false },
+        { ...base, id: 'missing' },
+        { ...base, ...given, id: 'in', whatsapp_opt_in: true },
+        { ...base, ...given, id: 'out', whatsapp_opt_in: false, whatsapp_withdrawn_at: '2026-12-04T10:00:00Z' },
+      ],
+    })
+    const status = Object.fromEntries(s.rows.map((r) => [r.id, cell(s, 'WhatsApp consent', r)]))
+    assert.deepEqual(status, { none: 'Not opted in', missing: 'Not opted in', in: 'Opted in', out: 'Withdrawn' })
+    const optedIn = s.rows.find((r) => r.id === 'in')
+    assert.equal(cell(s, 'WhatsApp consent source', optedIn), 'Enquiry form')
+    assert.equal(cell(s, 'WhatsApp consent given (IST)', optedIn), given.whatsapp_consent_at)
   })
 
   test('labels, joins and current-version flags', () => {
@@ -253,7 +271,7 @@ describe('export sheets', () => {
   test('each separate export has the right sheets and only fetches the tables it needs', () => {
     assert.deepEqual(buildExportSheets('customers', data).map((s) => s.name), ['Customers'])
     assert.deepEqual(buildExportSheets('enquiries', data).map((s) => s.name), ['Enquiries & Events', 'Selected Dishes', 'Status History', 'Internal Notes'])
-    assert.deepEqual(buildExportSheets('quotations', data).map((s) => s.name), ['Quotations', 'Quotation Versions', 'Quotation Items'])
+    assert.deepEqual(buildExportSheets('quotations', data).map((s) => s.name), ['Quotations', 'Quotation Versions', 'Quotation Items', 'Quotation Negotiations'])
     for (const [kind, spec] of Object.entries(EXPORTS)) {
       const only = Object.fromEntries(spec.tables.map((t) => [t, data[t]]))
       const full = buildExportSheets(kind, data, {}).map((s) => s.rows.length)

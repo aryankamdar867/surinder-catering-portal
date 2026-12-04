@@ -19,6 +19,9 @@ const QUOTATION_COLUMNS =
   'gst_number, address, total_budget, per_person_budget, budget_flexibility, ' +
   'event:event_details(event_type, event_type_other, event_date, event_time, venue_name, venue_address, ' +
   'guest_count, service_type, dietary_requirements)), ' +
+  // Customers can't read the owner's profile, so `actor` is null for them on the owner's entries.
+  'negotiations:quotation_negotiations(id, version_id, actor_role, kind, request_types, amount, guest_count, message, ' +
+  'created_at, actor:profiles(full_name)), ' +
   `versions:quotation_versions!quotation_versions_quotation_id_fkey(${VERSION_COLUMNS})`
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -80,8 +83,33 @@ export function saveQuotationDraft(quotationId, draft) {
   )
 }
 
-export function sendQuotation(quotationId) {
-  return run(supabase.rpc('send_quotation', { p_quotation_id: quotationId }))
+/** `answer` ({ decision: 'accept' | 'counter', message }) is needed when the customer has an open request. */
+export function sendQuotation(quotationId, answer = null) {
+  return run(
+    supabase.rpc('send_quotation', {
+      p_quotation_id: quotationId,
+      ...(answer && { p_decision: answer.decision, p_message: answer.message.trim() || null }),
+    }),
+  )
+}
+
+/** Owner: turn down the customer's open request. The quotation stays as it is. */
+export function rejectQuotationRequest(quotationId, message) {
+  return run(supabase.rpc('reject_quotation_request', { p_quotation_id: quotationId, p_message: message.trim() || null }))
+}
+
+/** Customer: ask for changes to the version they were shown. This never changes the quotation. */
+export function requestQuotationChange(quotationId, versionId, { types, amount, guests, message }) {
+  return run(
+    supabase.rpc('request_quotation_change', {
+      p_quotation_id: quotationId,
+      p_version_id: versionId,
+      p_types: types,
+      p_message: message.trim(),
+      p_amount: amount.trim() || null,
+      p_guest_count: types.includes('guests') ? guests.trim() : null,
+    }),
+  )
 }
 
 export function createRevision(quotationId) {

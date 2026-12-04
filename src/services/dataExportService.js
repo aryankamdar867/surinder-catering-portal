@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase.js'
 import { fetchAllRows } from '@/export/fetchAll.js'
-import { EXPORTS, buildExportSheets } from '@/export/sheets.js'
+import { EXPORTS, buildExportSheets, masterRows } from '@/export/sheets.js'
 import { XLSX_MIME, buildWorkbook } from '@/export/xlsx.js'
 import { todayInIndia } from '@/utils/dates.js'
 
@@ -19,6 +19,7 @@ const TABLES = {
   quotations: 'quotations',
   quotationVersions: 'quotation_versions',
   quotationItems: 'quotation_items',
+  quotationNegotiations: 'quotation_negotiations',
   dishes: 'dishes',
   categories: 'categories',
   cuisines: 'cuisines',
@@ -32,11 +33,8 @@ async function assertAdmin() {
   if (data !== true) throw Object.assign(new Error('Only the owner can export business data.'), { code: '42501' })
 }
 
-/**
- * Fetches every row the export needs and returns { bytes, filename, sheets }.
- * `onProgress({ table, rows, done, total })` is called as tables load.
- */
-export async function createExport(kind, { onProgress, signal, generatedBy } = {}) {
+/** Every row of every table the export needs. Throws rather than returning partial data. */
+async function fetchExportData(kind, { onProgress, signal } = {}) {
   const spec = EXPORTS[kind]
   if (!spec) throw new Error(`Unknown export: ${kind}`)
   await assertAdmin()
@@ -58,10 +56,23 @@ export async function createExport(kind, { onProgress, signal, generatedBy } = {
     }
   }
   await Promise.all(Array.from({ length: Math.min(3, total) }, worker))
+  return data
+}
 
+/** All rows for the Customer & Event Master page. */
+export async function loadMasterRows() {
+  return masterRows(await fetchExportData('master'))
+}
+
+/**
+ * Fetches every row the export needs and returns { bytes, filename, sheets }.
+ * `onProgress({ table, rows, done, total })` is called as tables load.
+ */
+export async function createExport(kind, { onProgress, signal, generatedBy } = {}) {
+  const data = await fetchExportData(kind, { onProgress, signal })
   const sheets = buildExportSheets(kind, data, { generatedAt: new Date().toISOString(), generatedBy })
   const bytes = buildWorkbook(sheets)
-  return { bytes, sheets, filename: `surinder-caterers-${spec.file}-${todayInIndia()}.xlsx` }
+  return { bytes, sheets, filename: `surinder-caterers-${EXPORTS[kind].file}-${todayInIndia()}.xlsx` }
 }
 
 /** Hands the file to the browser as a download. */

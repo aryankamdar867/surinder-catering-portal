@@ -12,6 +12,7 @@ import PageHeader from '@/components/ui/PageHeader.jsx'
 import { useAsync } from '@/hooks/useAsync.js'
 import { cuisines, listMenu } from '@/services/catalogueService.js'
 import { submitEnquiry } from '@/services/enquiryService.js'
+import { setWhatsappConsent } from '@/services/profileService.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { readJson, removeKey, writeJson } from '@/utils/storage.js'
 import ContactStep from './ContactStep.jsx'
@@ -19,7 +20,7 @@ import EventStep from './EventStep.jsx'
 import MenuStep from './MenuStep.jsx'
 import ReviewStep from './ReviewStep.jsx'
 import StepIndicator from './StepIndicator.jsx'
-import { STEPS, draftKey, emptyDraft, firstInvalidStep, restoreDraft, toPayload, validateStep } from './enquiryDraft.js'
+import { STEPS, draftKey, emptyDraft, firstInvalidStep, restoreDraft, toPayload, validateStep, whatsappPhone } from './enquiryDraft.js'
 
 async function loadOptions() {
   const [menu, cuisineList] = await Promise.all([listMenu(), cuisines.list()])
@@ -44,7 +45,7 @@ export default function NewEnquiryPage() {
 }
 
 function Wizard({ menu, cuisineOptions }) {
-  const { user, profile } = useAuth()
+  const { user, profile, setProfile } = useAuth()
   const navigate = useNavigate()
   const storageKey = draftKey(user.id)
   const [draft, setDraft] = useState(() => restoreDraft(readJson(storageKey), profile))
@@ -65,6 +66,9 @@ function Wizard({ menu, cuisineOptions }) {
   const dishById = useMemo(() => new Map(menu.dishes.map((d) => [d.id, d])), [menu])
   const validDishes = draft.dishes.filter((s) => dishById.get(s.dish_id)?.is_available)
   const droppedCount = draft.dishes.length - validDishes.length
+
+  const consentPhone = whatsappPhone(profile, draft)
+  const givesConsent = draft.whatsapp_opt_in && !profile.whatsapp_opt_in
 
   const step = draft.step
   const goTo = (next) => {
@@ -114,11 +118,22 @@ function Wizard({ menu, cuisineOptions }) {
       submitted.current = true
       removeKey(storageKey)
       toast.success(`Enquiry ${result.enquiry_number} sent. We'll be in touch soon.`)
+      if (givesConsent) await saveConsent()
       navigate(`/account/enquiries/${result.id}`, { replace: true })
     } catch (err) {
       setFailure(getErrorMessage(err))
       setSubmitting(false)
       window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  // The enquiry is already sent, so a failure here must not look like a failed enquiry.
+  async function saveConsent() {
+    try {
+      const consent = await setWhatsappConsent(true, { source: 'enquiry', phone: consentPhone })
+      setProfile({ ...profile, ...consent })
+    } catch (err) {
+      toast.error(`WhatsApp updates weren't turned on. You can do this in your profile. ${getErrorMessage(err)}`)
     }
   }
 
@@ -192,8 +207,25 @@ function Wizard({ menu, cuisineOptions }) {
             setSuggestions={setSuggestions}
           />
         )}
-        {step === 2 && <ContactStep values={draft.contact} errors={errors} onChange={fieldHandler('contact')} />}
-        {step === 3 && <ReviewStep draft={{ ...draft, dishes: validDishes }} menu={menu} onEdit={goTo} />}
+        {step === 2 && (
+          <ContactStep
+            values={draft.contact}
+            errors={errors}
+            onChange={fieldHandler('contact')}
+            profile={profile}
+            whatsappPhone={consentPhone}
+            whatsappOptIn={draft.whatsapp_opt_in}
+            onWhatsappChange={(checked) => setDraft((d) => ({ ...d, whatsapp_opt_in: checked }))}
+          />
+        )}
+        {step === 3 && (
+          <ReviewStep
+            draft={{ ...draft, dishes: validDishes }}
+            menu={menu}
+            onEdit={goTo}
+            whatsapp={profile.whatsapp_opt_in ? `On for ${profile.phone}` : givesConsent ? `Yes, to ${consentPhone}` : 'No'}
+          />
+        )}
       </div>
 
       <div className="sticky bottom-0 z-20 -mx-4 mt-8 flex items-center justify-between gap-3 border-t border-ivory-200 bg-ivory-50/95 px-4 py-4 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-5">

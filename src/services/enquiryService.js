@@ -15,7 +15,7 @@ const DETAIL_COLUMNS =
   'dietary_labels, tier, quantity, line_total, source), ' +
   'history:enquiry_status_history(id, from_status, to_status, created_at), ' +
   // RLS shows customers only quotations that have been sent to them.
-  'quotations(id, quotation_number, status, responded_at, ' +
+  'quotations(id, quotation_number, status, responded_at, negotiations:quotation_negotiations(id, kind), ' +
   'current:quotation_versions!quotations_current_version_fk(version_number, total_amount, valid_until))'
 
 async function run(query) {

@@ -45,6 +45,9 @@ export function emptyDraft(profile) {
       per_person_budget: '',
       budget_flexibility: 'flexible',
     },
+    // Saved on the profile after sending (setWhatsappConsent), not part of the enquiry.
+    // Never restored from a saved draft: an old tick must not undo a later withdrawal.
+    whatsapp_opt_in: false,
   }
 }
 
@@ -130,6 +133,9 @@ export function validateContact(c) {
         : undefined,
   }
 }
+
+/** The number WhatsApp consent covers: the profile's, or the one typed here if the profile has none. */
+export const whatsappPhone = (profile, draft) => profile?.phone || draft.contact.contact_phone.trim()
 
 export const onlyErrors = (errors) => Object.fromEntries(Object.entries(errors).filter(([, v]) => v))
 
