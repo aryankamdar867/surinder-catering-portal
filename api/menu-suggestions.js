@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { classifyProviderError, generateMenu, logProviderError, redact } from './_lib/gemini.js'
 
 // POST /api/menu-suggestions – AI menu suggestions for a customer's event.
 //
@@ -6,23 +7,14 @@ import { createClient } from '@supabase/supabase-js'
 //  * Only signed-in users with a profile can call it (Supabase session token required).
 //  * The dish catalogue is read WITH THE CALLER'S TOKEN, so RLS decides what is visible.
 //  * The model picks from short refs (d1, d2, …) under a JSON response schema, and
-//    every ref is mapped back to a real dish here (unknown refs are dropped). It never supplies names, prices or ids.
+//    every ref is mapped back to a real dish here (unknown refs are dropped; a ref whose name
+//    disagrees is matched by exact name or dropped). It never supplies prices or ids.
 //  * claim_ai_suggestion() enforces a per-user rate limit before any AI call is made.
 //  * If the AI provider fails, times out or returns unusable output, that one slot is given
 //    back with refund_ai_suggestion() (server-only, via SUPABASE_SECRET_KEY). Rejected input,
 //    model refusals and successful answers are never refunded.
 //  * GEMINI_API_KEY and SUPABASE_SECRET_KEY stay on the server and are never logged.
 
-// Google Gemini (generateContent REST API). The primary model reasons briefly (thinking
-// level "low"); if it is overloaded, slow or unavailable, the fast fallback answers instead.
-// Override with GEMINI_MODEL, GEMINI_FALLBACK_MODEL (set to "none" to disable) and
-// GEMINI_THINKING_LEVEL (minimal | low | medium | high | none).
-const DEFAULT_MODEL = 'gemini-4-hydrogen'
-const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash-lite'
-const DEFAULT_THINKING_LEVEL = 'low'
-/** Time reserved for the fallback model when the primary one hangs (it answers in ~3–5 s). */
-const FALLBACK_RESERVE_MS = 15_000
-const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 const MAX_BODY_BYTES = 20_000
 const MAX_SUGGESTIONS = 25
 
@@ -33,7 +25,7 @@ const FLEXIBILITY = ['strict', 'flexible', 'premium']
 
 const SYSTEM_PROMPT = `You plan menus for Surinder Caterers, an Indian catering company.
 
-You will get an event brief from a customer and the company's current dish catalogue. Suggest a balanced menu using ONLY dishes from the catalogue, referring to each by its ref (for example "d12").
+You will get an event brief from a customer and the company's current dish catalogue. Suggest a balanced menu using ONLY dishes from the catalogue, referring to each by its ref (for example "d12") and its exact catalogue name.
 
 How to build the menu:
 - Cover the courses an event like this needs (welcome drinks or starters, mains, breads and rice, accompaniments, desserts), in proportions that suit the guest count and service style. Skip a course only if the catalogue has nothing suitable.
@@ -178,10 +170,11 @@ const OUTPUT_SCHEMA = {
         type: 'OBJECT',
         properties: {
           ref: { type: 'STRING', description: 'A dish ref from the catalogue, such as "d12".' },
+          name: { type: 'STRING', description: 'The exact catalogue name of the dish with that ref.' },
           reason: { type: 'STRING' },
         },
-        required: ['ref', 'reason'],
-        propertyOrdering: ['ref', 'reason'],
+        required: ['ref', 'name', 'reason'],
+        propertyOrdering: ['ref', 'name', 'reason'],
       },
     },
     notes: { type: 'STRING' },
@@ -190,120 +183,33 @@ const OUTPUT_SCHEMA = {
   propertyOrdering: ['summary', 'dishes', 'notes'],
 }
 
-// --- Provider failures and refunds -------------------------------------------------
+// --- Matching the model's picks to real dishes -------------------------------------
 
-/** Overall budget for the AI call. Overridable for tests; capped below the 60 s function limit. */
-const aiDeadlineMs = () => {
-  const n = Number(process.env.MENU_SUGGESTIONS_AI_TIMEOUT_MS)
-  return Number.isFinite(n) && n > 0 ? Math.min(n, 45_000) : 45_000
+/** Marks a name shared by more than one dish, which can't identify a dish on its own. */
+const AMBIGUOUS = Symbol('ambiguous')
+
+const normalName = (value) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+/**
+ * The dish the model meant. The ref and name must agree: models sometimes slip onto a
+ * neighbouring ref, which would pair a reason with the wrong dish. When they disagree,
+ * a unique exact name match wins; otherwise the pick is dropped.
+ */
+function resolvePick(item, byRef, byName) {
+  const dish = byRef.get(item?.ref)
+  const name = normalName(item?.name)
+  if (dish && (!name || normalName(dish.name) === name)) return dish
+  const named = byName.get(name)
+  return named && named !== AMBIGUOUS ? named : null
 }
+
+// --- Provider failures and refunds -------------------------------------------------
 
 const UNAVAILABLE = 'Menu suggestions are unavailable right now. Please try again shortly.'
 const INVALID_OUTPUT = { reason: 'invalid_provider_output', status: 502, message: UNAVAILABLE }
 
-/** An HTTP error from the Gemini API (status + Google's error status/message). */
-class ProviderError extends Error {
-  constructor(status, body) {
-    super(body?.error?.message ?? `Gemini API returned HTTP ${status}`)
-    this.name = 'ProviderError'
-    this.status = status
-    this.type = body?.error?.status ?? null
-  }
-}
-
-/** Maps a failed Gemini call to a refund reason and a customer-facing message. */
-function classifyProviderError(err) {
-  if (err?.name === 'TimeoutError' || err?.name === 'AbortError' || err?.status === 504) {
-    return { reason: 'provider_timeout', status: 504, message: 'Our menu assistant took too long. Please try again.' }
-  }
-  if (err?.status === 429) {
-    return { reason: 'provider_rate_limited', status: 503, message: 'Our menu assistant is busy. Please try again in a minute.' }
-  }
-  if (err?.status === 503) {
-    return { reason: 'provider_overloaded', status: 503, message: 'Our menu assistant is busy. Please try again in a minute.' }
-  }
-  return { reason: 'provider_error', status: 502, message: UNAVAILABLE }
-}
-
 /** Gemini finish reasons that mean the content was declined, not that the provider failed. */
 const DECLINED = ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'LANGUAGE', 'IMAGE_SAFETY']
-
-/** The models to try, in order, from the environment (with defaults). */
-function modelPlan() {
-  const primary = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL
-  const fallbackSetting = process.env.GEMINI_FALLBACK_MODEL?.trim()
-  const fallback = fallbackSetting === 'none' ? null : fallbackSetting || DEFAULT_FALLBACK_MODEL
-  const level = process.env.GEMINI_THINKING_LEVEL?.trim() || DEFAULT_THINKING_LEVEL
-  const plan = [{ model: primary, thinkingLevel: level === 'none' ? null : level }]
-  // The fallback is a fast "lite" model: no thinking settings, which lite models may not accept.
-  if (fallback && fallback !== primary) plan.push({ model: fallback, thinkingLevel: null })
-  return plan
-}
-
-async function callGemini({ apiKey, model, thinkingLevel, systemText, userText, timeoutMs }) {
-  const generationConfig = { responseMimeType: 'application/json', responseSchema: OUTPUT_SCHEMA, maxOutputTokens: 16000 }
-  if (thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel }
-  const res = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemText }] },
-      contents: [{ role: 'user', parts: [{ text: userText }] }],
-      generationConfig,
-    }),
-    signal: AbortSignal.timeout(Math.max(1, timeoutMs)),
-  })
-  if (res.ok) return res.json()
-  throw new ProviderError(res.status, await res.json().catch(() => null))
-}
-
-/**
- * Asks the primary model, then the fallback if the primary fails in any way (overloaded,
- * rate-limited, timed out, retired or rejecting the request), all within one overall deadline.
- * The primary is cut off early enough to leave the fallback FALLBACK_RESERVE_MS.
- * Throws the last provider error when every model fails.
- */
-async function generateMenu({ apiKey, systemText, userText }) {
-  const deadline = Date.now() + aiDeadlineMs()
-  const plan = modelPlan()
-  let lastError
-  for (const [i, step] of plan.entries()) {
-    const remaining = deadline - Date.now()
-    const isLast = i === plan.length - 1
-    if (remaining < 2_000) break
-    const timeoutMs = isLast ? remaining : Math.max(remaining - FALLBACK_RESERVE_MS, remaining / 2)
-    try {
-      const response = await callGemini({ apiKey, ...step, systemText, userText, timeoutMs })
-      if (i > 0) console.error('menu-suggestions: answered by fallback model', step.model)
-      return response
-    } catch (err) {
-      lastError = err
-      if (!isLast) logProviderError(`${classifyProviderError(err).reason} (${step.model}, trying fallback)`, err)
-    }
-  }
-  throw lastError ?? Object.assign(new Error('AI deadline reached'), { name: 'TimeoutError' })
-}
-
-/** Removes anything that looks like a credential before text reaches the logs. */
-function redact(value) {
-  return String(value ?? '')
-    .replace(/AIza[A-Za-z0-9_-]{20,}/g, 'AIza[redacted]')
-    .replace(/sb_(secret|publishable)_[A-Za-z0-9_-]+/g, 'sb_$1_[redacted]')
-    .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[jwt redacted]')
-    .replace(/(bearer|x-api-key|x-goog-api-key)[\s:=]+\S+/gi, '$1 [redacted]')
-    .replace(/([?&]key=)[^&\s]+/gi, '$1[redacted]')
-    .slice(0, 300)
-}
-
-/** Logs status and error type only – never the brief, headers or keys. */
-function logProviderError(reason, err) {
-  console.error('menu-suggestions: AI request failed', JSON.stringify({
-    reason,
-    status: err?.status ?? null,
-    type: err?.type ?? err?.name ?? null,
-    message: redact(err?.message),
-  }))
-}
 
 /**
  * Gives the customer's slot back after a provider failure. Uses the server-only secret
@@ -384,6 +290,11 @@ export async function POST(request) {
   }
 
   const byRef = new Map(dishes.map((d) => [d.ref, d]))
+  const byName = new Map()
+  for (const d of dishes) {
+    const key = normalName(d.name)
+    byName.set(key, byName.has(key) ? AMBIGUOUS : d)
+  }
   const selectedSet = new Set(selected)
   const selectedDishes = dishes.filter((d) => selectedSet.has(d.id))
 
@@ -402,6 +313,7 @@ export async function POST(request) {
   try {
     response = await generateMenu({
       apiKey,
+      schema: OUTPUT_SCHEMA,
       // Catalogue at the end of the system text keeps the prefix stable for Gemini's implicit caching.
       systemText: `${SYSTEM_PROMPT}\n\n<catalogue>\n${catalogueText(dishes)}\n</catalogue>`,
       userText: briefText(brief, selectedDishes),
@@ -436,16 +348,21 @@ export async function POST(request) {
     return refundFailedAttempt(INVALID_OUTPUT)
   }
 
-  // Map refs back to real dishes; drop unknown, duplicate and already-picked ones.
+  // Map picks back to real dishes; drop unknown, mismatched, duplicate and already-picked ones.
   const seen = new Set()
   const suggestions = []
+  let mismatched = 0
   for (const item of Array.isArray(result?.dishes) ? result.dishes : []) {
-    const dish = byRef.get(item?.ref)
+    const dish = resolvePick(item, byRef, byName)
+    if (dish && dish !== byRef.get(item?.ref)) mismatched++
+    if (!dish && byRef.has(item?.ref)) mismatched++
     if (!dish || seen.has(dish.id) || selectedSet.has(dish.id)) continue
     seen.add(dish.id)
     suggestions.push({ dish_id: dish.id, reason: text(item.reason, 300) })
     if (suggestions.length === MAX_SUGGESTIONS) break
   }
+
+  if (mismatched) console.error('menu-suggestions: corrected or dropped picks whose ref and name disagreed:', mismatched)
 
   return json(200, {
     summary: text(result?.summary, 800),
