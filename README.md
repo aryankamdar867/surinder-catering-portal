@@ -63,6 +63,7 @@ Everything else the tests create belongs to the E2E customer (venues are tagged 
 See `.env.example`.
 
 - `VITE_*` variables are bundled into the browser. Only **public** values belong there (the Supabase URL and publishable key).
+- `RESEND_API_KEY` (and the optional `PUBLIC_SITE_URL`) is **server-only** and used only by `api/quotation-email.js`, which emails the quotation PDF to the customer's registered address after the owner sends it. The portal delivery never depends on it.
 - `GEMINI_API_KEY` (and the optional `GEMINI_*` model settings) and `SUPABASE_SECRET_KEY` are **server-only**. `SUPABASE_SECRET_KEY` is used by the menu-suggestion refunds and by the E2E test tooling. They are used only inside `/api` functions and set in Vercel's environment settings. Never prefix them with `VITE_`. In development, put them in `.env.local`: `npm run dev` serves `/api/*` from the `api/` folder and passes them only to those handlers. `src/lib/supabase.js` refuses to start if a secret key is configured for the browser.
 - `.env` and `.env.local` are git-ignored.
 
@@ -86,6 +87,7 @@ The schema lives in `supabase/migrations/` and is applied in filename order:
 | `…_notifications_mark_unread.sql` | Lets people mark their own notifications as unread again. Read times are still the server's and can't be moved |
 | `…_whatsapp_consent.sql` | WhatsApp consent on `profiles` (status, time, source, withdrawal time), `set_whatsapp_consent()`, and the server-only `whatsapp_recipient()` gate. **Apply before deploying the matching app version**, which reads these columns |
 | `…_quotation_negotiation.sql` | `quotation_negotiations` (append-only log, read by RLS), `request_quotation_change()` for customers, `reject_quotation_request()` and an extended `send_quotation()` for the owner. **Apply before deploying the matching app version** |
+| `…_quotation_emails.sql` | `quotation_emails` (one row per emailed version: status, Resend message id, attempts, last error; owner-read only) and the owner-only `begin_quotation_email()` / `finish_quotation_email()` used by `api/quotation-email.js` to prevent duplicate emails. **Apply before deploying the matching app version** |
 
 ### WhatsApp consent
 

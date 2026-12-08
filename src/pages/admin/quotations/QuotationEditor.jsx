@@ -12,7 +12,7 @@ import { FilterChip } from '@/components/ui/FilterChips.jsx'
 import { PRICING_UNITS } from '@/constants/catalogue.js'
 import { defaultQuantity } from '@/constants/enquiry.js'
 import { DISCOUNT_TYPES, GST_PRESETS, PRICING_MODES } from '@/constants/quotation.js'
-import { discardDraft, saveQuotationDraft, sendQuotation } from '@/services/quotationService.js'
+import { discardDraft, emailQuotation, saveQuotationDraft, sendQuotation } from '@/services/quotationService.js'
 import { hasPrice } from '@/utils/catalogue.js'
 import { cn } from '@/utils/cn.js'
 import { formatEventDate, todayInIndia } from '@/utils/dates.js'
@@ -307,15 +307,22 @@ export default function QuotationEditor({ quotation, version, dishes, request, i
     try {
       if (dirty) await saveQuotationDraft(quotation.id, form)
       await sendQuotation(quotation.id, request ? { decision, message } : null)
-      toast.success(`${quotation.quotation_number} was sent to ${quotation.enquiry.contact_name}.`)
-      onSent()
     } catch (err) {
       toast.error(getErrorMessage(err))
       setConfirm(null)
       setBusy(null)
       // A save may have succeeded before the send failed; show what is stored.
       if (dirty) onSaved()
+      return
     }
+    // Portal delivery is done. The email is separate: its failure never undoes the send.
+    toast.success(`Customer portal: ${quotation.quotation_number} is now visible to ${quotation.enquiry.contact_name}.`)
+    const email = await emailQuotation(quotation.id)
+    if (email.status === 'sent') toast.success(`Email: sent to ${email.recipient}.`)
+    else if (email.status === 'skipped') toast.info(`Email: skipped, ${email.recipient} is a test address.`)
+    else if (email.status === 'sending') toast.info('Email: still sending. Check the delivery status shortly.')
+    else toast.error(`Email not sent: ${email.error ?? 'unknown error'} You can retry from the quotation page.`, { duration: 10_000 })
+    onSent()
   }
 
   async function discard() {

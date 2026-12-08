@@ -5,6 +5,10 @@
     "api/quotation-pdf.js": {
       "maxDuration": 30,
       "includeFiles": "{api/_fonts/**,api/_assets/**,node_modules/pdfkit/js/data/**}"
+    },
+    "api/quotation-email.js": {
+      "maxDuration": 30,
+      "includeFiles": "{api/_fonts/**,api/_assets/**,node_modules/pdfkit/js/data/**}"
     }
   },
   "headers": [

@@ -223,6 +223,7 @@ export function renderQuotationPdf({ quotation, version, enquiry, event }, { now
       Author: BUSINESS.name,
       Subject: `Quotation for ${enquiry?.contact_name ?? 'customer'}`,
       Creator: `${BUSINESS.name} portal`,
+      CreationDate: now,
     },
   })
   doc.registerFont('regular', fontPath('NotoSans-Regular.ttf'))

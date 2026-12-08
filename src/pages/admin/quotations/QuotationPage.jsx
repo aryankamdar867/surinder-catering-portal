@@ -17,12 +17,13 @@ import { BUDGET_FLEXIBILITY, SERVICE_TYPES, eventTitle } from '@/constants/enqui
 import { useAsync } from '@/hooks/useAsync.js'
 import EnquiryStatusBadge from '@/pages/customer/enquiry/EnquiryStatusBadge.jsx'
 import { listDishes } from '@/services/catalogueService.js'
-import { createRevision, discardDraft, getQuotation, withdrawQuotation } from '@/services/quotationService.js'
+import { createRevision, discardDraft, getQuotation, listQuotationEmails, withdrawQuotation } from '@/services/quotationService.js'
 import { formatEventDate } from '@/utils/dates.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency, formatDate } from '@/utils/format.js'
 import { openRequest } from '@/utils/negotiation.js'
 import { currentVersion, displayStatus, draftVersion } from '@/utils/quotation.js'
+import DeliveryStatus from './DeliveryStatus.jsx'
 import NegotiationRequestCard from './NegotiationRequestCard.jsx'
 import QuotationEditor from './QuotationEditor.jsx'
 
@@ -30,8 +31,11 @@ const OPEN_ENQUIRY = ['submitted', 'under_review', 'quoted']
 
 async function load(id) {
   const quotation = await getQuotation(id)
-  const dishes = draftVersion(quotation) ? await listDishes() : null
-  return { quotation, dishes }
+  const [dishes, emails] = await Promise.all([
+    draftVersion(quotation) ? listDishes() : null,
+    quotation.current_version_id ? listQuotationEmails(quotation.id) : [],
+  ])
+  return { quotation, dishes, emails }
 }
 
 function EnquirySummary({ enquiry }) {
@@ -142,7 +146,7 @@ export default function QuotationPage() {
     )
   }
 
-  const { quotation, dishes } = data
+  const { quotation, dishes, emails } = data
   const draft = draftVersion(quotation)
   const current = currentVersion(quotation)
   const status = displayStatus(quotation)
@@ -235,6 +239,15 @@ export default function QuotationPage() {
       />
 
       <EnquirySummary enquiry={quotation.enquiry} />
+
+      {current && (
+        <DeliveryStatus
+          quotation={quotation}
+          version={current}
+          email={emails.find((e) => e.version_id === current.id)}
+          onChanged={reload}
+        />
+      )}
 
       {request && (
         <NegotiationRequestCard

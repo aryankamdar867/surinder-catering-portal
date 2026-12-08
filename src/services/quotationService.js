@@ -157,6 +157,45 @@ export async function downloadQuotationPdf(quotationId, versionId) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
+/**
+ * Owner: emails the current sent version's PDF to the customer's registered address
+ * (/api/quotation-email, through Resend). Never throws: resolves to
+ * { status: 'sent' | 'sending' | 'failed' | 'skipped', recipient?, messageId?, alreadySent?, error? }.
+ * 'skipped' means a test address (@example.com): nothing was sent.
+ * Calling it again for a version that was already emailed sends nothing.
+ */
+export async function emailQuotation(quotationId) {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) return { status: 'failed', error: 'Your session has expired. Please sign in again.' }
+  try {
+    const response = await fetch('/api/quotation-email', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ quotation: quotationId }),
+    })
+    const body = await response.json().catch(() => null)
+    if (body?.status) return body
+    return { status: 'failed', error: `The email service returned an error (${response.status}).` }
+  } catch {
+    return { status: 'failed', error: 'Network error. Check your internet connection and retry the email.' }
+  }
+}
+
+/** Owner: the email log for a quotation (one row per emailed version). Empty if unavailable. */
+export async function listQuotationEmails(quotationId) {
+  const { data, error } = await supabase
+    .from('quotation_emails')
+    .select('id, version_id, recipient_email, status, resend_message_id, attempts, last_error, sent_at, updated_at')
+    .eq('quotation_id', quotationId)
+  if (error) {
+    // e.g. the migration isn't applied yet: the quotation page must still work.
+    console.warn('quotation emails unavailable', error.message)
+    return []
+  }
+  return data
+}
+
 /** Customer: `decision` is 'accept' or 'reject'; `versionId` is the version they reviewed. */
 export function respondToQuotation(quotationId, versionId, decision, note) {
   return run(
