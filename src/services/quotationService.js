@@ -8,14 +8,15 @@ const VERSION_COLUMNS =
   'id, version_number, status, pricing_mode, guest_count, per_person_rate, items_total, subtotal, ' +
   'additional_charges, additional_charges_total, discount_type, discount_value, discount_amount, ' +
   'taxable_amount, gst_rate, gst_amount, total_amount, advance_amount, balance_amount, terms, ' +
-  'notes_to_customer, valid_until, sent_at, created_at, updated_at, ' +
+  'notes_to_customer, valid_until, sent_at, created_at, updated_at, pricing_pending, ' +
   'items:quotation_items(id, dish_id, dish_name, description, category_name, cuisine_name, unit_price, ' +
   'pricing_unit, quantity, line_total, sort_order)'
 
 // quotations ↔ quotation_versions has two foreign keys, so the embed names the one to use.
 const QUOTATION_COLUMNS =
-  'id, quotation_number, enquiry_id, status, current_version_id, customer_response_note, responded_at, created_at, ' +
-  'enquiry:enquiries(id, enquiry_number, status, contact_name, contact_phone, contact_email, company_name, ' +
+  'id, quotation_number, enquiry_id, customer_id, status, approval_status, submitted_at, review_message, current_version_id, customer_response_note, responded_at, created_at, ' +
+  'reviews:quotation_reviews(id, action, message, total_amount, created_at, actor:profiles(full_name)), ' +
+  'enquiry:enquiries(id, enquiry_number, status, source, contact_name, contact_phone, contact_email, company_name, ' +
   'gst_number, address, total_budget, per_person_budget, budget_flexibility, ' +
   'event:event_details(event_type, event_type_other, event_date, event_time, venue_name, venue_address, ' +
   'guest_count, service_type, dietary_requirements)), ' +
@@ -206,4 +207,65 @@ export function respondToQuotation(quotationId, versionId, decision, note) {
       p_note: note || null,
     }),
   )
+}
+
+// --- Package quotations and approval (upgrade) ------------------------------------------
+// Salespersons (on assigned events) and admins prepare; only admins approve (send).
+
+export function refreshPackageQuotation(quotationId) {
+  return run(supabase.rpc('refresh_package_quotation', { p_quotation_id: quotationId }))
+}
+
+/** Admin: prices, discount, terms; salesperson: notes only (the database enforces this). */
+export function savePackageQuotation(quotationId, payload) {
+  return run(supabase.rpc('save_package_quotation', { p_quotation_id: quotationId, p_payload: payload }))
+}
+
+export function submitForApproval(quotationId, message) {
+  return run(supabase.rpc('submit_quotation_for_approval', { p_quotation_id: quotationId, p_message: message?.trim() || null }))
+}
+
+/** Admin: decision is 'request_changes' or 'reject'. Approval = sendQuotation(). */
+export function reviewQuotation(quotationId, decision, message) {
+  return run(supabase.rpc('review_quotation', { p_quotation_id: quotationId, p_decision: decision, p_message: message?.trim() || null }))
+}
+
+export function markEventFinal(enquiryId, note) {
+  return run(supabase.rpc('mark_event_final', { p_enquiry_id: enquiryId, p_note: note?.trim() || null }))
+}
+
+/** Owner: deliberately email the current version again (new copy). Never throws. */
+export async function resendQuotationEmail(quotationId) {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) return { status: 'failed', error: 'Your session has expired. Please sign in again.' }
+  try {
+    const response = await fetch('/api/quotation-email', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ quotation: quotationId, resend: true }),
+    })
+    const body = await response.json().catch(() => null)
+    return body?.status ? body : { status: 'failed', error: `The email service returned an error (${response.status}).` }
+  } catch {
+    return { status: 'failed', error: 'Network error. Check your internet connection and retry the email.' }
+  }
+}
+
+export const PACKAGE_COLUMNS =
+  'functions:quotation_functions(id, function_id, name, function_date, function_time, guest_count, food_preference, segment, package_name, ' +
+  'catalogue_rate, rate_override, rate, min_guests, billable_guests, package_amount, addons_amount, adjustment, adjustment_note, total, pricing_pending, notes, sort_order, ' +
+  'lines:quotation_addon_lines(id, name, pricing_method, is_included, catalogue_price, price_override, unit_price, quantity, amount, sort_order))'
+
+/** Package details of one version (functions, add-on lines, dishes), sorted. */
+export async function getPackageVersion(versionId) {
+  const v = await run(
+    supabase.from('quotation_versions')
+      .select(`id, status, pricing_mode, pricing_pending, subtotal, discount_type, discount_value, discount_amount, total_amount, advance_amount, balance_amount, valid_until, terms, notes_to_customer, updated_at, ${PACKAGE_COLUMNS}, items:quotation_items(id, dish_name, category_name, quotation_function_id, sort_order)`)
+      .eq('id', versionId).single(),
+  )
+  v.functions.sort((a, b) => a.sort_order - b.sort_order)
+  for (const f of v.functions) f.lines.sort((a, b) => a.sort_order - b.sort_order)
+  v.items.sort((a, b) => a.sort_order - b.sort_order)
+  return v
 }

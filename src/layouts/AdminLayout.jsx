@@ -16,7 +16,7 @@ const linkClass = ({ isActive }) =>
     isActive ? 'bg-ivory-50 text-forest-900' : 'text-ivory-200/80 hover:bg-white/10 hover:text-ivory-50',
   )
 
-function SidebarContent({ onNavigate, showBell = false }) {
+function SidebarContent({ onNavigate, showBell = false, nav, label, showProfileLink }) {
   const { profile } = useAuth()
   const { signOut, signingOut } = useSignOut()
 
@@ -28,12 +28,12 @@ function SidebarContent({ onNavigate, showBell = false }) {
           {showBell && <NotificationBell tone="dark" />}
         </div>
         <span className="mt-4 inline-block rounded-full border border-gold-300/40 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-gold-300">
-          Owner portal
+          {label}
         </span>
       </div>
 
-      <nav aria-label="Admin" className="mt-8 flex flex-col gap-1">
-        {ADMIN_NAV.map(({ to, label, icon: Icon, end }) => (
+      <nav aria-label={label} className="mt-8 flex flex-col gap-1">
+        {nav.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={linkClass} onClick={onNavigate}>
             <Icon className="size-4" aria-hidden="true" />
             {label}
@@ -43,10 +43,12 @@ function SidebarContent({ onNavigate, showBell = false }) {
 
       <div className="mt-auto space-y-1 border-t border-white/10 pt-5">
         <p className="truncate px-3.5 pb-2 text-xs text-ivory-200/60">{profile.email}</p>
-        <NavLink to="/account/profile" className={linkClass} onClick={onNavigate}>
-          <UserRound className="size-4" aria-hidden="true" />
-          My profile
-        </NavLink>
+        {showProfileLink && (
+          <NavLink to="/account/profile" className={linkClass} onClick={onNavigate}>
+            <UserRound className="size-4" aria-hidden="true" />
+            My profile
+          </NavLink>
+        )}
         <button
           type="button"
           onClick={signOut}
@@ -61,14 +63,19 @@ function SidebarContent({ onNavigate, showBell = false }) {
   )
 }
 
-export default function AdminLayout() {
+/**
+ * Staff layout (sidebar + mobile menu). The owner portal uses the defaults; the sales portal
+ * passes its own navigation and label (see SalesLayout).
+ */
+export default function AdminLayout({ nav = ADMIN_NAV, label = 'Owner portal', showProfileLink = true, notificationsPath = '/admin/notifications' }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const sidebar = { nav, label, showProfileLink }
 
   return (
     <NotificationsProvider>
       <div className="min-h-dvh bg-ivory-50 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="sticky top-0 hidden h-dvh bg-forest-900 p-6 lg:block">
-          <SidebarContent showBell />
+          <SidebarContent showBell {...sidebar} />
         </aside>
 
         <div className="flex min-h-dvh flex-col">
@@ -112,7 +119,7 @@ export default function AdminLayout() {
                 >
                   <X className="size-5" aria-hidden="true" />
                 </button>
-                <SidebarContent onNavigate={() => setMenuOpen(false)} />
+                <SidebarContent onNavigate={() => setMenuOpen(false)} {...sidebar} />
               </div>
             </div>
           )}
@@ -124,7 +131,7 @@ export default function AdminLayout() {
           </main>
         </div>
       </div>
-      <NotificationPanel allPath="/admin/notifications" />
+      <NotificationPanel allPath={notificationsPath} />
     </NotificationsProvider>
   )
 }

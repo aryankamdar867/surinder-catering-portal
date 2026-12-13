@@ -9,6 +9,35 @@ import { listAllEnquiries } from '@/services/adminEnquiryService.js'
 import { categories, cuisines, listDishes } from '@/services/catalogueService.js'
 import { todayInIndia } from '@/utils/dates.js'
 import { openRequest } from '@/utils/negotiation.js'
+import { Link } from 'react-router-dom'
+import { listEvents } from '@/services/eventService.js'
+import { listPaymentSummaries } from '@/services/paymentService.js'
+import { QUEUES, queueOf } from '@/utils/eventForm.js'
+import { formatCurrency } from '@/utils/format.js'
+
+/** Counts per workflow queue and the outstanding balance, linking to the approvals page. */
+function WorkflowSummary() {
+  const { data } = useAsync(async () => {
+    const [events, payments] = await Promise.all([listEvents(), listPaymentSummaries()])
+    return { events, outstanding: payments.reduce((s, p) => s + Number(p.balance_amount ?? 0), 0) }
+  }, [])
+  if (!data) return null
+  const counts = Object.fromEntries(QUEUES.map(([k]) => [k, data.events.filter((e) => queueOf(e) === k).length]))
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {[['new', '/admin/enquiries'], ['pending', '/admin/approvals'], ['pricing', '/admin/approvals'], ['changes', '/admin/approvals'], ['final', '/admin/events']].map(([k, to]) => (
+        <Link key={k} to={to} className="rounded-2xl border border-ivory-200 bg-white/80 p-4 shadow-card hover:border-forest-600">
+          <p className="text-3xl font-semibold text-forest-900">{counts[k]}</p>
+          <p className="text-sm text-ink-500">{QUEUES.find(([q]) => q === k)[1]}</p>
+        </Link>
+      ))}
+      <Link to="/admin/events" className="col-span-2 rounded-2xl border border-ivory-200 bg-white/80 p-4 shadow-card hover:border-forest-600 sm:col-span-3 lg:col-span-5">
+        <span className="text-sm text-ink-500">Outstanding balance on approved quotations: </span>
+        <span className="font-semibold text-burgundy-700">{formatCurrency(data.outstanding)}</span>
+      </Link>
+    </div>
+  )
+}
 
 async function loadStats() {
   const [dishes, categoryList, cuisineList, enquiries] = await Promise.all([
@@ -64,6 +93,7 @@ export default function AdminDashboardPage() {
   return (
     <>
       <PageHeader eyebrow="Owner portal" title={`Hello, ${firstName}`} description="Manage Surinder Caterers." />
+      <WorkflowSummary />
 
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard

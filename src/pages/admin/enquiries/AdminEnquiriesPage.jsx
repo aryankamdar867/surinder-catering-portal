@@ -155,6 +155,7 @@ export default function AdminEnquiriesPage() {
                         <p className="mt-0.5 text-xs text-ink-400">
                           {enq.enquiry_number} · received {formatDate(enq.submitted_at)}
                           {enq.company_name && ` · ${enq.company_name}`}
+                          {` · ${enq.assignee ? `salesperson: ${enq.assignee.full_name || enq.assignee.email}` : 'unassigned'}`}
                         </p>
                         <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-500">
                           <span className={past ? 'inline-flex items-center gap-1.5 text-ink-400' : 'inline-flex items-center gap-1.5'}>

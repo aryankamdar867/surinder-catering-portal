@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
 import { Readable } from 'node:stream'
 import { fileURLToPath, URL } from 'node:url'
+import { assertStagingEnv, STAGING_ENV_DIR } from './config/supabaseProjects.js'
 
 /** Serves /api/<name> from api/<name>.js, like Vercel does in production. */
 function apiMiddleware(loadModule, logger) {
@@ -68,11 +69,27 @@ function apiRoutes() {
 }
 
 export default defineConfig(({ mode }) => {
-  // Make server-only variables from .env.local visible to the /api handlers in dev.
-  // (Vite only exposes VITE_* to the browser bundle; this does not change that.)
-  Object.assign(process.env, { ...loadEnv(mode, process.cwd(), ''), ...process.env })
+  // `--mode staging` (npm run dev:staging) reads ONLY env/staging/*.env files, never the
+  // production .env.local, and refuses to start if they point at the production project.
+  const staging = mode === 'staging'
+  const envDir = staging ? fileURLToPath(new URL(`./${STAGING_ENV_DIR}/`, import.meta.url)) : process.cwd()
+
+  if (staging) {
+    const stagingEnv = loadEnv(mode, envDir, '')
+    const productionSecret = loadEnv('production', process.cwd(), '').SUPABASE_SECRET_KEY
+    assertStagingEnv(stagingEnv, { productionSecret })
+    // Server-only keys come from the staging file alone (a production key exported in the
+    // shell must not leak into the staging /api handlers).
+    for (const key of ['SUPABASE_SECRET_KEY', 'RESEND_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'PUBLIC_SITE_URL']) delete process.env[key]
+    Object.assign(process.env, stagingEnv)
+  } else {
+    // Make server-only variables from .env.local visible to the /api handlers in dev.
+    // (Vite only exposes VITE_* to the browser bundle; this does not change that.)
+    Object.assign(process.env, { ...loadEnv(mode, process.cwd(), ''), ...process.env })
+  }
 
   return {
+    envDir,
     plugins: [react(), tailwindcss(), apiRoutes()],
     resolve: {
       alias: {

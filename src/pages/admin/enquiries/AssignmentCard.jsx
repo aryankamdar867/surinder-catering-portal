@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { UserCheck } from 'lucide-react'
+import { toast } from 'sonner'
+import Alert from '@/components/feedback/Alert.jsx'
+import Button from '@/components/ui/Button.jsx'
+import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
+import { useAsync } from '@/hooks/useAsync.js'
+import { assignEnquiry, listActiveSalespersons } from '@/services/staffService.js'
+import { getErrorMessage } from '@/utils/errors.js'
+import { formatDate } from '@/utils/format.js'
+
+/**
+ * Which salesperson looks after this enquiry / event. assign_enquiry() checks the admin and the
+ * salesperson in the database, notifies the salesperson and records it in the audit log.
+ */
+export default function AssignmentCard({ enquiry, onChange }) {
+  const { data: salespersons, error } = useAsync(() => listActiveSalespersons(), [])
+  const [choice, setChoice] = useState(enquiry.assigned_to ?? '')
+  const [saving, setSaving] = useState(false)
+  const current = enquiry.assignee
+
+  async function save() {
+    setSaving(true)
+    try {
+      await assignEnquiry(enquiry.id, choice || null)
+      toast.success(choice ? 'Enquiry assigned.' : 'Enquiry unassigned.')
+      onChange()
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader title="Salesperson" />
+      <CardBody className="space-y-3 text-sm">
+        {current ? (
+          <p className="flex items-start gap-2 text-ink-700">
+            <UserCheck className="mt-0.5 size-4 shrink-0 text-forest-700" aria-hidden="true" />
+            <span>
+              <span className="font-semibold text-ink-900">{current.full_name || current.email}</span>
+              {enquiry.assigned_at && <span className="block text-xs text-ink-400">Since {formatDate(enquiry.assigned_at)}</span>}
+              {current.is_active === false && <span className="block text-xs font-medium text-burgundy-600">Deactivated – reassign this enquiry.</span>}
+            </span>
+          </p>
+        ) : (
+          <p className="text-ink-500">Not assigned to anyone.</p>
+        )}
+        {error ? (
+          <Alert tone="error">{getErrorMessage(error)}</Alert>
+        ) : (
+          <div className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
+            <label className="sr-only" htmlFor="assign-salesperson">
+              Assign to
+            </label>
+            <select
+              id="assign-salesperson"
+              value={choice}
+              onChange={(ev) => setChoice(ev.target.value)}
+              className="min-w-0 flex-1 rounded-xl border border-ivory-300 bg-white px-3 py-2 text-sm focus:border-forest-600 focus:outline-none focus:ring-4 focus:ring-forest-600/10"
+            >
+              <option value="">Nobody</option>
+              {(salespersons ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.full_name || s.email}
+                </option>
+              ))}
+            </select>
+            <Button size="sm" onClick={save} loading={saving} disabled={!salespersons || choice === (enquiry.assigned_to ?? '')}>
+              {current ? 'Reassign' : 'Assign'}
+            </Button>
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  )
+}

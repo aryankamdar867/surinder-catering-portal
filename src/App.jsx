@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import { AdminGuestOnly, GuestOnly, RequireAdmin, RequireAuth } from '@/auth/guards.jsx'
+import { AdminGuestOnly, CustomerArea, GuestOnly, RequireAdmin, RequireAuth, RequireSalesperson, SalesGuestOnly } from '@/auth/guards.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import AuthLayout from '@/layouts/AuthLayout.jsx'
 import PublicLayout from '@/layouts/PublicLayout.jsx'
@@ -32,6 +32,19 @@ const QuotationPage = lazy(() => import('@/pages/admin/quotations/QuotationPage.
 const CustomerEventMasterPage = lazy(() => import('@/pages/admin/master/CustomerEventMasterPage.jsx'))
 const CustomerRecordPage = lazy(() => import('@/pages/admin/master/CustomerRecordPage.jsx'))
 const DataExportPage = lazy(() => import('@/pages/admin/DataExportPage.jsx'))
+const StaffPage = lazy(() => import('@/pages/admin/StaffPage.jsx'))
+const AuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage.jsx'))
+const SalesLayout = lazy(() => import('@/layouts/SalesLayout.jsx'))
+const SalesDashboardPage = lazy(() => import('@/pages/sales/SalesDashboardPage.jsx'))
+const SalesEnquiryPage = lazy(() => import('@/pages/sales/SalesEnquiryPage.jsx'))
+const EventFormPage = lazy(() => import('@/pages/staff/EventFormPage.jsx'))
+const ApprovalsPage = lazy(() => import('@/pages/admin/ApprovalsPage.jsx'))
+const PackagesAdminPage = lazy(() => import('@/pages/admin/PackagesAdminPage.jsx'))
+const AddonsAdminPage = lazy(() => import('@/pages/admin/AddonsAdminPage.jsx'))
+const EventsReportPage = lazy(() => import('@/pages/admin/EventsReportPage.jsx'))
+const EnquirePage = lazy(() => import('@/pages/public/EnquirePage.jsx'))
+const PackagesPage = lazy(() => import('@/pages/public/PackagesPage.jsx'))
+const PublicMenuPage = lazy(() => import('@/pages/public/PublicMenuPage.jsx'))
 
 export default function App() {
   return (
@@ -39,6 +52,9 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
+          <Route path="enquire" element={<EnquirePage />} />
+          <Route path="packages" element={<PackagesPage />} />
+          <Route path="menu" element={<PublicMenuPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
@@ -52,20 +68,36 @@ export default function App() {
           <Route element={<AdminGuestOnly />}>
             <Route path="admin/login" element={<LoginPage variant="admin" />} />
           </Route>
+          {/* Salesperson sign-in: same LoginPage and Supabase auth, sales wording. */}
+          <Route element={<SalesGuestOnly />}>
+            <Route path="sales/login" element={<LoginPage variant="sales" />} />
+          </Route>
           {/* Not guest-only: the reset link signs the user in with a recovery session. */}
           <Route path="reset-password" element={<ResetPasswordPage />} />
         </Route>
 
         <Route element={<RequireAuth />}>
-          <Route path="account" element={<CustomerLayout />}>
-            <Route index element={<CustomerDashboardPage />} />
-            <Route path="menu" element={<MenuPage />} />
-            <Route path="enquiries" element={<EnquiriesPage />} />
-            <Route path="enquiries/new" element={<NewEnquiryPage />} />
-            <Route path="enquiries/:id" element={<EnquiryDetailPage />} />
-            <Route path="quotations/:id" element={<CustomerQuotationPage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="profile" element={<ProfilePage />} />
+          <Route element={<CustomerArea />}>
+            <Route path="account" element={<CustomerLayout />}>
+              <Route index element={<CustomerDashboardPage />} />
+              <Route path="menu" element={<MenuPage />} />
+              <Route path="enquiries" element={<EnquiriesPage />} />
+              <Route path="enquiries/new" element={<NewEnquiryPage />} />
+              <Route path="enquiries/:id" element={<EnquiryDetailPage />} />
+              <Route path="quotations/:id" element={<CustomerQuotationPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+            </Route>
+          </Route>
+
+          <Route path="sales" element={<RequireSalesperson />}>
+            <Route element={<SalesLayout />}>
+              <Route index element={<SalesDashboardPage />} />
+              <Route path="enquiries/:id" element={<SalesEnquiryPage />} />
+              <Route path="enquiries/:id/edit" element={<EventFormPage portal="sales" />} />
+              <Route path="events/new" element={<EventFormPage portal="sales" />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+            </Route>
           </Route>
 
           <Route path="admin" element={<RequireAdmin />}>
@@ -73,6 +105,12 @@ export default function App() {
               <Route index element={<AdminDashboardPage />} />
               <Route path="enquiries" element={<AdminEnquiriesPage />} />
               <Route path="enquiries/:id" element={<AdminEnquiryDetailPage />} />
+              <Route path="enquiries/:id/edit" element={<EventFormPage portal="admin" />} />
+              <Route path="events/new" element={<EventFormPage portal="admin" />} />
+              <Route path="events" element={<EventsReportPage />} />
+              <Route path="approvals" element={<ApprovalsPage />} />
+              <Route path="packages" element={<PackagesAdminPage />} />
+              <Route path="addons" element={<AddonsAdminPage />} />
               <Route path="quotations/:id" element={<QuotationPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="dishes" element={<DishesPage />} />
@@ -82,6 +120,8 @@ export default function App() {
               <Route path="master" element={<CustomerEventMasterPage />} />
               <Route path="master/:customerId" element={<CustomerRecordPage />} />
               <Route path="export" element={<DataExportPage />} />
+              <Route path="staff" element={<StaffPage />} />
+              <Route path="audit" element={<AuditLogPage />} />
             </Route>
           </Route>
         </Route>

@@ -5,6 +5,8 @@ A full-stack catering management platform with two experiences:
 - **Customer portal**: register, plan an event, browse the live dish catalogue, get AI menu suggestions, submit enquiries, and review and accept quotations.
 - **Owner/Admin portal**: manage dishes, review enquiries, build and send branded PDF quotations, and track events.
 
+> **Upgrade (Dec 2026):** public enquiries without login, packages & add-ons, salesperson portal, approval workflow, Final events and advance payments. See `docs/upgrade-phases-3-9.md` (and `docs/phase-2-staff-roles-security.md` for roles and audit).
+>
 > **Status:** Phases 1–5 are complete: project foundation, the Supabase schema and RLS (applied to the live project), authentication with customer/admin portals, dish management with the customer menu, and customer enquiry submission and tracking (Phases 3–5 tested against live Supabase on 21 Nov 2026). Features are added phase by phase; see the roadmap below.
 
 ## Tech stack
@@ -37,10 +39,16 @@ npm run dev                  # http://localhost:5173
 | `npm run lint`    | Run ESLint                 |
 | `npm run test:e2e` | End-to-end tests (Playwright; see [Testing](#testing)) |
 | `npm run test:e2e:cleanup` | Remove all data created by the E2E tests |
+| `npm run test:unit` | Unit tests (no database or keys) |
+| `npm run test:db` | Database tests: every migration on an in-memory PostgreSQL (PGlite) with Supabase's roles imitated |
+| `LIVE_TESTS=1 npm run test:live` | End-to-end checks of the upgrade against the live project through the real API handlers (test accounts only, cleans up, sends no email) |
+| `npm run dev:staging` / `npm run test:staging` | App / Phase 2 API checks against the **staging** project only (see `docs/phase-2-staff-roles-security.md`) |
 
 ## Testing
 
 `npm run test:unit` runs the fast unit tests in `tests/unit` with Node's built-in test runner. They need no database or keys.
+
+`npm run test:db` applies every migration to an in-memory PostgreSQL (PGlite) that imitates Supabase's `anon` / `authenticated` / `service_role` roles and default grants, then checks roles, salesperson isolation, deactivation, grants and the audit log as each kind of API caller. No network or keys.
 
 `npm run test:e2e` builds the app, serves it with `vite preview`, and drives Chromium through it. `vite preview` serves `/api` like Vercel and sends the security headers from `vercel.json`, so the tests run under the production Content-Security-Policy. Any CSP violation or uncaught error on a page fails the test. One-time setup: `npx playwright install chromium`.
 
@@ -88,6 +96,7 @@ The schema lives in `supabase/migrations/` and is applied in filename order:
 | `…_whatsapp_consent.sql` | WhatsApp consent on `profiles` (status, time, source, withdrawal time), `set_whatsapp_consent()`, and the server-only `whatsapp_recipient()` gate. **Apply before deploying the matching app version**, which reads these columns |
 | `…_quotation_negotiation.sql` | `quotation_negotiations` (append-only log, read by RLS), `request_quotation_change()` for customers, `reject_quotation_request()` and an extended `send_quotation()` for the owner. **Apply before deploying the matching app version** |
 | `…_quotation_emails.sql` | `quotation_emails` (one row per emailed version: status, Resend message id, attempts, last error; owner-read only) and the owner-only `begin_quotation_email()` / `finish_quotation_email()` used by `api/quotation-email.js` to prevent duplicate emails. **Apply before deploying the matching app version** |
+| `…_staff_roles_audit.sql` | Phase 2 upgrade: `salesperson` role and staff status on `profiles`, `is_admin()` now requires an active account, enquiry assignment (`assign_enquiry`), salesperson read-only RLS on assigned records, a restrictive policy that shuts out deactivated users, the append-only `audit_log`, and privilege hardening. **Apply before deploying the matching app version**. Details: `docs/phase-2-staff-roles-security.md` |
 
 ### WhatsApp consent
 

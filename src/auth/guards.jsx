@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
-import { ShieldAlert, TriangleAlert } from 'lucide-react'
+import { ShieldAlert, TriangleAlert, UserX } from 'lucide-react'
 import { useAuth } from './AuthContext.js'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import StatusScreen from '@/components/feedback/StatusScreen.jsx'
@@ -7,18 +7,34 @@ import Button from '@/components/ui/Button.jsx'
 import { getErrorMessage } from '@/utils/errors.js'
 import { safeRedirect } from '@/utils/navigation.js'
 
-/** Signed-in users only. Sends others to /login and brings them back afterwards. */
+// These guards only decide what the UI shows. The database (RLS, column privileges and the
+// SECURITY DEFINER functions) is what actually stops a user from reading or changing data.
+
+const startsWith = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`)
+
+/** Where a signed-in user's portal is. */
+function homeFor({ isAdmin, isSalesperson }) {
+  if (isAdmin) return '/admin'
+  if (isSalesperson) return '/sales'
+  return '/account'
+}
+
+function loginPathFor(pathname) {
+  if (startsWith(pathname, '/admin')) return '/admin/login'
+  if (startsWith(pathname, '/sales')) return '/sales/login'
+  return '/login'
+}
+
+/** Signed-in users only. Sends others to the right sign-in page and brings them back afterwards. */
 export function RequireAuth() {
-  const { loading, user, profile, profileError, reloadProfile, signOut } = useAuth()
+  const { loading, user, profile, profileError, reloadProfile, signOut, isDeactivated } = useAuth()
   const location = useLocation()
 
   if (loading) return <PageLoader label="Checking your session…" />
 
   if (!user) {
     const redirect = encodeURIComponent(location.pathname + location.search)
-    // Owner pages send visitors to the owner sign-in page (same auth, different wording).
-    const loginPath = location.pathname === '/admin' || location.pathname.startsWith('/admin/') ? '/admin/login' : '/login'
-    return <Navigate to={`${loginPath}?redirect=${redirect}`} replace />
+    return <Navigate to={`${loginPathFor(location.pathname)}?redirect=${redirect}`} replace />
   }
 
   if (!profile) {
@@ -40,15 +56,24 @@ export function RequireAuth() {
     )
   }
 
+  if (isDeactivated) {
+    return (
+      <StatusScreen
+        icon={UserX}
+        tone="error"
+        title="This account has been deactivated"
+        message="Your access to the Surinder Caterers portal has been turned off. Please contact the owner if you think this is a mistake."
+        actions={<Button onClick={signOut}>Sign out</Button>}
+      />
+    )
+  }
+
   return <Outlet />
 }
 
-/**
- * Admin area. This only controls what the UI shows; the database's RLS policies
- * are what actually stop non-admins from reading or changing admin data.
- */
+/** Admin area. Only active admins (the database checks the same thing). */
 export function RequireAdmin() {
-  const { isAdmin } = useAuth()
+  const { isAdmin, isSalesperson } = useAuth()
   if (!isAdmin) {
     return (
       <StatusScreen
@@ -56,7 +81,24 @@ export function RequireAdmin() {
         tone="error"
         title="Owner access only"
         message="This area is reserved for the Surinder Caterers team."
-        actions={<Button to="/account">Go to my account</Button>}
+        actions={<Button to={isSalesperson ? '/sales' : '/account'}>{isSalesperson ? 'Go to the sales portal' : 'Go to my account'}</Button>}
+      />
+    )
+  }
+  return <Outlet />
+}
+
+/** Sales area. Only active salespersons; RLS limits them to the enquiries assigned to them. */
+export function RequireSalesperson() {
+  const { isSalesperson, isAdmin } = useAuth()
+  if (!isSalesperson) {
+    return (
+      <StatusScreen
+        icon={ShieldAlert}
+        tone="error"
+        title="Sales team access only"
+        message="This area is for Surinder Caterers salespersons."
+        actions={<Button to={isAdmin ? '/admin' : '/account'}>{isAdmin ? 'Go to the owner portal' : 'Go to my account'}</Button>}
       />
     )
   }
@@ -64,26 +106,40 @@ export function RequireAdmin() {
 }
 
 /**
- * Owner sign-in page. Signed-in admins go to the owner portal. A signed-in customer
- * is told this isn't an owner account (instead of being silently sent elsewhere),
- * and can sign out to use a different account.
+ * Customer portal. Salespersons have their own portal and are sent there (customer actions
+ * such as sending an enquiry are refused for staff by the database anyway). Admins keep using
+ * /account/profile as before.
  */
-export function AdminGuestOnly() {
-  const { loading, user, isAdmin, profile, signOut } = useAuth()
+export function CustomerArea() {
+  const { isSalesperson } = useAuth()
+  if (isSalesperson) return <Navigate to="/sales" replace />
+  return <Outlet />
+}
+
+/**
+ * Staff sign-in pages (owner and sales). A signed-in user with the right role goes to their
+ * portal; anyone else is told this isn't the right kind of account and can sign out.
+ */
+function StaffGuestOnly({ wanted }) {
+  const auth = useAuth()
+  const { loading, user, profile, signOut } = auth
   const [searchParams] = useSearchParams()
+  const isRight = wanted === 'admin' ? auth.isAdmin : auth.isSalesperson
+  const home = wanted === 'admin' ? '/admin' : '/sales'
 
   if (loading) return <PageLoader />
-  if (user && isAdmin) return <Navigate to={safeRedirect(searchParams.get('redirect'), '/admin')} replace />
+  if (user && isRight) return <Navigate to={safeRedirect(searchParams.get('redirect'), home)} replace />
   if (user) {
+    const kind = wanted === 'admin' ? 'an owner' : 'a sales'
     return (
       <StatusScreen
         icon={ShieldAlert}
         tone="error"
-        title="Not an owner account"
-        message={`You're signed in as ${profile?.email ?? user.email}, which is a customer account. Sign out to sign in with an owner account.`}
+        title={wanted === 'admin' ? 'Not an owner account' : 'Not a sales account'}
+        message={`You're signed in as ${profile?.email ?? user.email}. Sign out to sign in with ${kind} account.`}
         actions={
           <>
-            <Button to="/account">Go to my account</Button>
+            <Button to={homeFor(auth)}>Go to my portal</Button>
             <Button variant="secondary" onClick={signOut}>
               Sign out
             </Button>
@@ -95,14 +151,17 @@ export function AdminGuestOnly() {
   return <Outlet />
 }
 
+export const AdminGuestOnly = () => <StaffGuestOnly wanted="admin" />
+export const SalesGuestOnly = () => <StaffGuestOnly wanted="salesperson" />
+
 /** Login/register pages: signed-in users are sent on to their portal. */
 export function GuestOnly() {
-  const { loading, user, isAdmin } = useAuth()
+  const auth = useAuth()
   const [searchParams] = useSearchParams()
 
-  if (loading) return <PageLoader />
-  if (user) {
-    return <Navigate to={safeRedirect(searchParams.get('redirect'), isAdmin ? '/admin' : '/account')} replace />
+  if (auth.loading) return <PageLoader />
+  if (auth.user) {
+    return <Navigate to={safeRedirect(searchParams.get('redirect'), homeFor(auth))} replace />
   }
   return <Outlet />
 }

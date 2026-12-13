@@ -78,7 +78,11 @@ export default function AuthProvider({ children }) {
       user: session?.user ?? null,
       profile,
       profileError,
-      isAdmin: profile?.role === 'admin',
+      // Staff flags require an active account, mirroring is_admin() / is_salesperson() in the
+      // database (which is what actually enforces access).
+      isAdmin: profile?.role === 'admin' && profile?.is_active !== false,
+      isSalesperson: profile?.role === 'salesperson' && profile?.is_active !== false,
+      isDeactivated: profile?.is_active === false,
       isRecovery,
       justSignedIn,
       clearJustSignedIn,

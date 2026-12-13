@@ -26,6 +26,38 @@ import { currentVersion, displayStatus, draftVersion } from '@/utils/quotation.j
 import DeliveryStatus from './DeliveryStatus.jsx'
 import NegotiationRequestCard from './NegotiationRequestCard.jsx'
 import QuotationEditor from './QuotationEditor.jsx'
+import PackageQuotationEditor from './PackageQuotationEditor.jsx'
+import PackageVersionTable from '@/components/quotation/PackageVersionTable.jsx'
+import Badge from '@/components/ui/Badge.jsx'
+import { APPROVAL_STATUS, REVIEW_ACTIONS } from '@/constants/packages.js'
+import { getPackageVersion } from '@/services/quotationService.js'
+import { formatDateTime } from '@/utils/format.js'
+
+/** A sent package version, function by function. */
+function PackageCurrentView({ version }) {
+  const { data } = useAsync(() => getPackageVersion(version.id), [version.id])
+  return data ? <PackageVersionTable version={data} /> : <p className="text-sm text-ink-400">Loading…</p>
+}
+
+function ReviewHistory({ reviews }) {
+  if (!reviews?.length) return null
+  return (
+    <Card className="mt-6">
+      <CardHeader title="Approval history" />
+      <CardBody>
+        <ol className="space-y-2 text-sm">
+          {[...reviews].sort((a, b) => b.id - a.id).map((r) => (
+            <li key={r.id}>
+              <span className="font-medium text-ink-900">{REVIEW_ACTIONS[r.action] ?? r.action}</span>
+              <span className="text-ink-400"> · {r.actor?.full_name ?? 'Staff'} · {formatDateTime(r.created_at)}{r.total_amount !== null ? ` · ${formatCurrency(r.total_amount)}` : ''}</span>
+              {r.message && <span className="block whitespace-pre-line text-xs italic text-ink-500">“{r.message}”</span>}
+            </li>
+          ))}
+        </ol>
+      </CardBody>
+    </Card>
+  )
+}
 
 const OPEN_ENQUIRY = ['submitted', 'under_review', 'quoted']
 
@@ -214,6 +246,7 @@ export default function QuotationPage() {
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
             <QuotationStatusBadge status={status} />
+            <Badge tone={APPROVAL_STATUS[quotation.approval_status]?.tone}>{APPROVAL_STATUS[quotation.approval_status]?.label}</Badge>
             <span>Enquiry</span>
             <EnquiryStatusBadge status={quotation.enquiry.status} />
           </span>
@@ -285,7 +318,14 @@ export default function QuotationPage() {
         </Alert>
       )}
 
-      {draft && enquiryOpen ? (
+      {draft && enquiryOpen && draft.pricing_mode === 'package' ? (
+        <PackageQuotationEditor
+          quotation={quotation}
+          draft={draft}
+          onChanged={refresh}
+          onDiscarded={(deleted) => (deleted ? navigate(enquiryPath) : refresh())}
+        />
+      ) : draft && enquiryOpen ? (
         <QuotationEditor
           key={`${draft.id}-${draft.updated_at}`}
           quotation={quotation}
@@ -305,12 +345,14 @@ export default function QuotationPage() {
             action={<DownloadPdfButton quotationId={quotation.id} versionId={current.id} />}
           />
           <CardBody>
-            <QuotationDocument quotation={quotation} version={current} />
+            {current.pricing_mode === 'package' ? <PackageCurrentView version={current} /> : <QuotationDocument quotation={quotation} version={current} />}
           </CardBody>
         </Card>
       ) : (
         <p className="text-sm text-ink-500">This quotation has no sent version.</p>
       )}
+
+      <ReviewHistory reviews={quotation.reviews} />
 
       <NegotiationHistory quotation={quotation} viewer="admin" className="mt-6" />
 

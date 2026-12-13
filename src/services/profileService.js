@@ -1,10 +1,10 @@
 import { supabase } from '@/lib/supabase.js'
 
 const PROFILE_COLUMNS =
-  'id, email, full_name, phone, address, company_name, gst_number, role, created_at, updated_at, ' +
+  'id, email, full_name, phone, address, company_name, gst_number, role, is_active, created_at, updated_at, ' +
   'whatsapp_opt_in, whatsapp_consent_at, whatsapp_consent_source, whatsapp_withdrawn_at'
 
-// Columns a user may edit. `role`, `email` and WhatsApp consent are protected by the database.
+// Columns a user may edit. `role`, `is_active`, `email` and WhatsApp consent are protected by the database.
 const EDITABLE = ['full_name', 'phone', 'address', 'company_name', 'gst_number']
 
 export async function fetchProfile(userId) {

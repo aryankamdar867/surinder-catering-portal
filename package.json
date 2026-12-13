@@ -6,10 +6,14 @@
   "description": "Surinder Caterers – catering management portal (customer + admin).",
   "scripts": {
     "dev": "vite",
+    "dev:staging": "vite --mode staging",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:db": "node --test \"tests/db/**/*.test.js\"",
+    "test:staging": "node --test \"tests/staging/**/*.test.js\"",
+    "test:live": "node --test --test-concurrency=1 \"tests/live/**/*.test.js\"",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:cleanup": "node e2e/support/cleanup.js",
@@ -27,6 +31,7 @@
     "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.56.1",
     "@tailwindcss/vite": "^4.3.5",

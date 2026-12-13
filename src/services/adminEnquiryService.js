@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase.js'
 import { fetchAllRows } from '@/export/fetchAll.js'
 import { fetchProfile } from '@/services/profileService.js'
+import { FUNCTION_COLUMNS } from '@/services/eventService.js'
 
 // Owner-side enquiry reads and actions. RLS lets admins read every enquiry; status
 // changes go through set_enquiry_status() (direct status updates are blocked by a trigger).
@@ -10,22 +11,26 @@ import { fetchProfile } from '@/services/profileService.js'
 const CONSENT_COLUMNS =
   'customer:profiles!enquiries_customer_id_fkey(phone, whatsapp_opt_in, whatsapp_consent_at, whatsapp_consent_source, whatsapp_withdrawn_at)'
 
+// Salesperson the enquiry / event is assigned to (Phase 2 staff roles).
+const ASSIGNEE_COLUMNS = 'assigned_to, assigned_at, assignee:profiles!enquiries_assigned_to_fkey(full_name, email, is_active)'
+
 const LIST_COLUMNS =
-  'id, enquiry_number, status, contact_name, contact_phone, company_name, estimated_menu_total, submitted_at, ' +
+  'id, enquiry_number, status, source, contact_name, contact_phone, company_name, estimated_menu_total, submitted_at, ' +
+  `${ASSIGNEE_COLUMNS}, ` +
   'event:event_details(event_type, event_type_other, event_date, guest_count, venue_name), ' +
   `${CONSENT_COLUMNS}, ` +
-  'quotations(id, quotation_number, status, negotiations:quotation_negotiations(id, kind))'
+  'quotations(id, quotation_number, status, approval_status, negotiations:quotation_negotiations(id, kind), versions:quotation_versions!quotation_versions_quotation_id_fkey(status, pricing_pending))'
 
 const detailColumns = (versionExtras = '') =>
   'id, enquiry_number, customer_id, status, contact_name, contact_phone, contact_email, address, company_name, ' +
   'gst_number, total_budget, per_person_budget, budget_flexibility, estimated_menu_total, submitted_at, updated_at, ' +
-  `${CONSENT_COLUMNS}, ` +
+  `${CONSENT_COLUMNS}, ${ASSIGNEE_COLUMNS}, source, ${FUNCTION_COLUMNS}, ` +
   'event:event_details(*), ' +
   'menu:menu_selections(id, dish_id, dish_name, category_name, cuisine_name, unit_price, pricing_unit, ' +
   'dietary_labels, tier, quantity, line_total, source, created_at), ' +
   'history:enquiry_status_history(id, from_status, to_status, created_at, by:profiles(full_name, role)), ' +
   'notes:admin_notes(id, body, author_id, created_at, updated_at, author:profiles(full_name, email)), ' +
-  'quotations(id, quotation_number, status, current_version_id, responded_at, customer_response_note, created_at, ' +
+  'quotations(id, quotation_number, status, approval_status, current_version_id, responded_at, customer_response_note, created_at, ' +
   'negotiations:quotation_negotiations(id, version_id, actor_role, kind, request_types, amount, guest_count, message, ' +
   'created_at, actor:profiles(full_name)), ' +
   'versions:quotation_versions!quotation_versions_quotation_id_fkey(id, version_number, status, total_amount, valid_until, sent_at' +
@@ -65,6 +70,7 @@ function sortDetail(data) {
   data.menu.sort(byDate('created_at'))
   data.history.sort(byDate('created_at'))
   data.notes.sort(byDate('created_at', -1))
+  data.functions?.sort((a, b) => a.sort_order - b.sort_order)
   for (const q of data.quotations) q.versions.sort((a, b) => b.version_number - a.version_number)
   return data
 }

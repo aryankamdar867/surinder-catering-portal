@@ -29,15 +29,20 @@ const COPY = {
     title: 'Admin login',
     description: 'For the Surinder Caterers team. Use the email and password of an owner account.',
   },
+  sales: {
+    eyebrow: 'Sales portal',
+    title: 'Sales login',
+    description: 'For Surinder Caterers salespersons. Use the email and password of your sales account.',
+  },
 }
 
 /**
- * One sign-in form for everyone (same Supabase auth). `variant="admin"` only changes
- * the wording and links; where the user lands is decided by GuestOnly / AdminGuestOnly
+ * One sign-in form for everyone (same Supabase auth). `variant="admin"` / `"sales"` only change
+ * the wording and links; where the user lands is decided by GuestOnly / AdminGuestOnly / SalesGuestOnly
  * from their profile role, and owner data is protected by RLS.
  */
 export default function LoginPage({ variant = 'customer' }) {
-  const isAdminLogin = variant === 'admin'
+  const isStaffLogin = variant === 'admin' || variant === 'sales'
   const copy = COPY[variant]
   const { signIn } = useAuth()
   const [searchParams] = useSearchParams()
@@ -134,11 +139,15 @@ export default function LoginPage({ variant = 'customer' }) {
         </Button>
       </form>
 
-      {isAdminLogin ? (
+      {isStaffLogin ? (
         <p className="mt-8 text-center text-sm text-ink-500">
           Not part of the team?{' '}
           <Link to="/login" className="font-semibold text-forest-700 hover:text-forest-900">
             Customer login
+          </Link>
+          {' · '}
+          <Link to={variant === 'admin' ? '/sales/login' : '/admin/login'} className="font-semibold text-forest-700 hover:text-forest-900">
+            {variant === 'admin' ? 'Sales login' : 'Admin login'}
           </Link>
         </p>
       ) : (

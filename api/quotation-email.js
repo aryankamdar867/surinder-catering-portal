@@ -56,7 +56,9 @@ export async function POST(request) {
   if (authError || !auth?.user) return fail(401, 'Your session has expired. Please sign in again.')
 
   // 1. Claim the send (owner check, current sent version, recipient, duplicate guard).
-  const { data: claim, error: claimError } = await supabase.rpc('begin_quotation_email', { p_quotation_id: quotationId })
+  // `resend: true` is the owner's deliberate "Resend email" (a new copy, new idempotency key).
+  const resend = body?.resend === true
+  const { data: claim, error: claimError } = await supabase.rpc('begin_quotation_email', { p_quotation_id: quotationId, p_resend: resend })
   if (claimError) {
     const known = ['42501', 'P0002', '22023'].includes(claimError.code)
     if (!known) console.error('quotation-email: begin failed', claimError.code, claimError.message)
@@ -102,7 +104,9 @@ export async function POST(request) {
 
   // 3. Send it.
   const origin = (process.env.PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/+$/, '')
-  const email = buildQuotationEmail({ ...loaded, portalUrl: `${origin}/account/quotations/${quotationId}` })
+  // Only customers with a portal account get a "View your quotation" link.
+  const portalUrl = loaded.quotation.customer_id ? `${origin}/account/quotations/${quotationId}` : null
+  const email = buildQuotationEmail({ ...loaded, portalUrl })
   const result = await sendWithResend({
     apiKey: resendKey,
     idempotencyKey: claim.idempotency_key,

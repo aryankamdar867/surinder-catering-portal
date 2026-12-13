@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, Clock, Mail, MonitorCheck } from 'lucide-reac
 import { toast } from 'sonner'
 import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
-import { emailQuotation } from '@/services/quotationService.js'
+import { emailQuotation, resendQuotationEmail } from '@/services/quotationService.js'
 import { formatDateTime } from '@/utils/format.js'
 
 function Row({ icon: Icon, tone, label, children, action }) {
@@ -40,10 +40,31 @@ export default function DeliveryStatus({ quotation, version, email, onChanged })
     onChanged()
   }
 
+  async function resend() {
+    setBusy(true)
+    const result = await resendQuotationEmail(quotation.id)
+    if (result.status === 'sent') toast.success(`Email sent again to ${result.recipient}.`)
+    else if (result.status === 'skipped') toast.info(`Skipped: ${result.recipient} is a test address. No email was sent.`)
+    else if (result.status === 'sending') toast.info('The email is still being sent. Refresh in a minute.')
+    else toast.error(`Email not sent: ${result.error ?? 'unknown error'}`)
+    setBusy(false)
+    onChanged()
+  }
+
   let emailRow
   if (email?.status === 'sent') {
     emailRow = (
-      <Row icon={CircleCheck} tone="good" label="Email: sent">
+      <Row
+        icon={CircleCheck}
+        tone="good"
+        label="Email: sent"
+        action={canEmail && (
+          <Button variant="ghost" size="sm" onClick={resend} loading={busy} title="Send a new copy of this version">
+            <Mail className="size-4" aria-hidden="true" />
+            Resend
+          </Button>
+        )}
+      >
         To {email.recipient_email} on {formatDateTime(email.sent_at)}
         {email.resend_message_id && <span className="block text-xs text-ink-400">Resend ID: {email.resend_message_id}</span>}
       </Row>
@@ -102,8 +123,9 @@ export default function DeliveryStatus({ quotation, version, email, onChanged })
     <Card className="mb-6">
       <CardHeader title={`Delivery of version ${version.version_number}`} />
       <CardBody className="divide-y divide-ivory-200">
-        <Row icon={MonitorCheck} tone="good" label="Customer portal: delivered">
-          Visible in the customer's account since {formatDateTime(version.sent_at)}
+        <Row icon={MonitorCheck} tone="good" label={quotation.customer_id ? 'Customer portal: delivered' : 'Approved & sent'}>
+          {quotation.customer_id ? "Visible in the customer's account since " : 'Approved on '}{formatDateTime(version.sent_at)}
+          {!quotation.customer_id && <span className="block text-xs text-ink-400">This customer has no portal account: email is how they receive it.</span>}
         </Row>
         {emailRow}
       </CardBody>

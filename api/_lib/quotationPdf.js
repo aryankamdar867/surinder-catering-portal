@@ -6,6 +6,8 @@ import { BUSINESS } from '../../src/constants/business.js'
 import { PRICING_UNITS, QUANTITY_UNITS } from '../../src/constants/catalogue.js'
 import { EVENT_TYPES, SERVICE_TYPES } from '../../src/constants/enquiry.js'
 
+const FOOD_PREFERENCES = { veg: 'Veg', non_veg: 'Non-Veg', both: 'Veg + Non-Veg' }
+
 // Builds the quotation PDF (A4) from rows read with the caller's own Supabase token.
 // Every amount printed is the value saved by the database; nothing is recalculated here.
 // Files under api/_lib and api/_fonts are not routes (Vercel ignores _-prefixed paths).
@@ -94,10 +96,13 @@ export function groupItems(items) {
  * What the PDF should say about this version's state. `watermark` is printed across
  * every page; `banner` is a line under the title.
  */
+export const TENTATIVE_TEXT = 'TENTATIVE QUOTATION – SUBJECT TO ADMIN APPROVAL'
+
 export function versionState(quotation, version, today = todayInIndia()) {
   const isCurrent = quotation.current_version_id === version.id
+  // Every draft is unapproved: it is a tentative quotation, never a final offer.
   if (version.status === 'draft')
-    return { watermark: 'DRAFT', banner: 'Draft preview: not yet sent to the customer.', tone: 'muted' }
+    return { watermark: 'TENTATIVE', banner: TENTATIVE_TEXT, tone: 'bad', tentative: true }
   if (version.status === 'superseded' || !isCurrent)
     return { watermark: 'SUPERSEDED', banner: 'Superseded: this version was replaced by a later revision.', tone: 'muted' }
   switch (quotation.status) {
@@ -115,7 +120,7 @@ export function versionState(quotation, version, today = todayInIndia()) {
 }
 
 export const pdfFilename = (quotation, version) =>
-  `${quotation.quotation_number}${version.version_number > 1 ? `-v${version.version_number}` : ''}${version.status === 'draft' ? '-draft' : ''}.pdf`
+  `${quotation.quotation_number}${version.version_number > 1 ? `-v${version.version_number}` : ''}${version.status === 'draft' ? '-tentative' : ''}.pdf`
     .replace(/[^A-Za-z0-9._-]/g, '_')
 
 // --- Fonts ----------------------------------------------------------------------
@@ -257,16 +262,16 @@ export function renderQuotationPdf({ quotation, version, enquiry, event }, { now
   const bottom = () => (pageIndex === 1 ? 772 : H - 56)
 
   function drawWatermark() {
-    const word = BUSINESS.name
-    doc.font('regular').fontSize(1)
-    const size = 610 / doc.widthOfString(word, { features: NO_LIGATURES })
+    const word = state.tentative ? TENTATIVE_TEXT : BUSINESS.name
+    doc.font(state.tentative ? 'bold' : 'regular').fontSize(1)
+    const size = (state.tentative ? 700 : 610) / doc.widthOfString(word, { features: NO_LIGATURES })
     doc.fontSize(size)
     const w = doc.widthOfString(word, { features: NO_LIGATURES })
     const cx = W / 2 + 4
     const cy = H / 2 + 10
     doc.save()
     doc.rotate(-45, { origin: [cx, cy] })
-    doc.fillColor(C.watermark).fillOpacity(0.55)
+    doc.fillColor(state.tentative ? C.bad : C.watermark).fillOpacity(state.tentative ? 0.16 : 0.55)
     doc.text(word, cx - w / 2, cy - size * 0.62, { width: w + 4, lineBreak: false, features: NO_LIGATURES })
     doc.restore()
     doc.fillOpacity(1)
@@ -379,7 +384,7 @@ export function renderQuotationPdf({ quotation, version, enquiry, event }, { now
   doc.y += 12
 
   // ---- Table -----------------------------------------------------------------------------------
-  const paxOnly = perPerson || items.every((it) => ['per_person', 'per_plate'].includes(it.pricing_unit))
+  const paxOnly = version.pricing_mode === 'package' || perPerson || items.every((it) => ['per_person', 'per_plate'].includes(it.pricing_unit))
   const cols = [
     { key: 'date', label: 'DATE', w: 92 },
     { key: 'particulars', label: 'PARTICULARS', w: 155 },
@@ -421,6 +426,34 @@ export function renderQuotationPdf({ quotation, version, enquiry, event }, { now
         amount: it.unit_price === null ? '—' : formatAmount(it.line_total),
       }))
 
+  // Package quotations: one row per function (its own date), then its add-ons and any adjustment.
+  const packageMode = version.pricing_mode === 'package'
+  const functions = [...(version.functions ?? [])].sort((a, b) => a.sort_order - b.sort_order)
+  if (packageMode) {
+    rows.length = 0
+    for (const f of functions) {
+      const pref = FOOD_PREFERENCES[f.food_preference] ?? ''
+      rows.push({
+        date: formatShortDate(f.function_date),
+        particulars: `${f.name.toUpperCase()} – ${f.package_name ?? 'Package'}${pref ? ` (${pref})` : ''}`
+          + (f.billable_guests > f.guest_count ? `\n${formatQty(f.guest_count)} guests, billed at minimum ${formatQty(f.billable_guests)}` : ''),
+        qty: formatQty(f.billable_guests),
+        rate: f.rate === null ? 'Pending' : formatAmount(f.rate),
+        amount: f.package_amount === null ? '—' : formatAmount(f.package_amount),
+      })
+      for (const l of [...(f.lines ?? [])].sort((a, b) => a.sort_order - b.sort_order)) {
+        const free = Number(l.unit_price) === 0
+        rows.push({
+          particulars: `+ ${l.name}`,
+          qty: l.pricing_method === 'per_guest' ? formatQty(f.guest_count) : formatQty(l.quantity),
+          rate: l.unit_price === null ? 'Pending' : free ? (l.is_included ? 'Included' : 'Free') : formatAmount(l.unit_price),
+          amount: l.amount === null ? '—' : free ? '—' : formatAmount(l.amount),
+        })
+      }
+      if (Number(f.adjustment)) rows.push({ particulars: `Adjustment${f.adjustment_note ? ` – ${f.adjustment_note}` : ''}`, qty: '', rate: '', amount: formatAmount(f.adjustment) })
+    }
+  }
+
   const rowHeight = (r) =>
     Math.max(
       heightOf(r.particulars, cols[1].w - PAD * 2, { size: SIZE }),
@@ -440,8 +473,8 @@ export function renderQuotationPdf({ quotation, version, enquiry, event }, { now
       dateShown = false
     }
     const top = doc.y
-    if (!dateShown && eventDate) {
-      text(eventDate, colX[0] + PAD, top + 2, { font: 'bold', size: SIZE, underline: true, width: cols[0].w - PAD * 2, lineBreak: false })
+    if (packageMode ? r.date : !dateShown && eventDate) {
+      text(packageMode ? r.date : eventDate, colX[0] + PAD, top + 2, { font: 'bold', size: SIZE, underline: true, width: cols[0].w - PAD * 2, lineBreak: false })
       dateShown = true
     }
     text(r.particulars, colX[1] + PAD, top + 2, { size: SIZE, width: cols[1].w - PAD * 2, align: 'center' })
@@ -449,7 +482,7 @@ export function renderQuotationPdf({ quotation, version, enquiry, event }, { now
     text(r.rate, colX[3] + PAD, top + 2, { size: SIZE, width: cols[3].w - PAD * 2, align: 'center' })
     text(r.amount, colX[4] + PAD, top + 2, { size: SIZE, width: cols[4].w - PAD * 2, align: 'right' })
     for (const x of [...colX, right]) line(x, top, x, top + h)
-    const last = i === rows.length - 1
+    const last = i === rows.length - 1 || (packageMode && rows[i + 1]?.date)
     line(last ? left : colX[1], top + h, right, top + h)
     doc.y = top + h
   }
@@ -490,10 +523,36 @@ export function renderQuotationPdf({ quotation, version, enquiry, event }, { now
   const wy = doc.y
   text('In Words ', left, wy, { font: 'bold', size: 10.5, underline: true, continued: true, width })
   text(`:- ${words}`, { font: 'bold', size: 10.5, underline: false, width })
+  if (packageMode) {
+    doc.y += 6
+    text('All package rates are inclusive of GST. Standard service staff, serving ware and buffet setup are included.', left, doc.y, { size: 9.5, color: C.grey, width })
+  }
   if (Number(version.advance_amount) > 0) {
     doc.y += 8
     text('Advance ', left, doc.y, { font: 'bold', size: 10.5, underline: true, continued: true, width })
     text(`:- ${formatAmount(version.advance_amount)} to be paid before the event; balance ${formatAmount(version.balance_amount)}.`, { size: 10.5, underline: false, width })
+  }
+
+  // ---- Menu per function (package quotations) ------------------------------------------------
+  if (packageMode) {
+    for (const f of functions) {
+      const fnItems = items.filter((it) => it.quotation_function_id === f.id)
+      if (!fnItems.length) continue
+      ensure(60)
+      doc.y += 20
+      text(`${f.name} menu `, left, doc.y, { font: 'bold', size: 10.5, underline: true, continued: true })
+      text(':-', { font: 'bold', size: 10.5, underline: false })
+      doc.y += 6
+      for (const group of groupItems(fnItems)) {
+        const names = group.items.map((it) => it.dish_name).join(', ')
+        const h = heightOf(`${group.name} :- ${names}`, width - 14, { size: 10 }) + 5
+        ensure(h)
+        const gy = doc.y
+        text(`${group.name} :- `, left + 14, gy, { font: 'bold', size: 10, continued: true, width: width - 14 })
+        text(names, { size: 10, width: width - 14 })
+        doc.y = Math.max(doc.y, gy + h - 5) + 5
+      }
+    }
   }
 
   // ---- Menu (per-person pricing: the dishes included in the rate) ----------------------------

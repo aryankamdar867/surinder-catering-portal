@@ -29,6 +29,10 @@ import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency, formatDate } from '@/utils/format.js'
 import { isExpired } from '@/utils/quotation.js'
 import AdminNotes from './AdminNotes.jsx'
+import AssignmentCard from './AssignmentCard.jsx'
+import FunctionsSummary from '@/components/events/FunctionsSummary.jsx'
+import PaymentsCard from '@/components/payments/PaymentsCard.jsx'
+import { APPROVAL_STATUS, EVENT_SOURCES } from '@/constants/packages.js'
 import WhatsappCard from './WhatsappCard.jsx'
 
 const timestamp = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -79,6 +83,7 @@ function QuotationCard({ enquiry, onCreate, creating }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-ink-900">{quote.quotation_number}</span>
           <QuotationStatusBadge status={status} />
+          {quote.approval_status && <Badge tone={APPROVAL_STATUS[quote.approval_status]?.tone}>{APPROVAL_STATUS[quote.approval_status]?.label}</Badge>}
           <NegotiationStatusBadge entries={quote.negotiations} />
           {draft && quote.status !== 'draft' && <Badge>Revision {draft.version_number} in draft</Badge>}
         </div>
@@ -197,15 +202,24 @@ export default function AdminEnquiryDetailPage() {
           <Phone className="size-4" aria-hidden="true" />
           {enquiry.contact_phone}
         </a>
-        <a href={`mailto:${enquiry.contact_email}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:underline">
-          <Mail className="size-4" aria-hidden="true" />
-          {enquiry.contact_email}
-        </a>
+        {enquiry.contact_email && (
+          <a href={`mailto:${enquiry.contact_email}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:underline">
+            <Mail className="size-4" aria-hidden="true" />
+            {enquiry.contact_email}
+          </a>
+        )}
+        <Badge>{EVENT_SOURCES[enquiry.source] ?? enquiry.source}</Badge>
+        {enquiry.status === 'confirmed' && <Badge tone="forest">Final</Badge>}
+        {['submitted', 'under_review', 'quoted'].includes(enquiry.status) && (
+          <Button to={`/admin/enquiries/${enquiry.id}/edit`} variant="ghost" size="sm">Edit event</Button>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <QuotationCard enquiry={enquiry} onCreate={startQuotation} creating={creating} />
+
+          {enquiry.functions?.length > 0 && <FunctionsSummary functions={enquiry.functions} />}
 
           <Card>
             <CardHeader title="Event details" />
@@ -224,41 +238,43 @@ export default function AdminEnquiryDetailPage() {
             </CardBody>
           </Card>
 
-          <Card>
-            <CardHeader
-              title="Requested menu"
-              description={enquiry.menu.length ? `${enquiry.menu.length} dishes · prices as at submission` : undefined}
-            />
-            <CardBody>
-              {enquiry.menu.length === 0 ? (
-                <p className="text-sm text-ink-500">The customer didn't choose any dishes.</p>
-              ) : (
-                <>
-                  <ul className="divide-y divide-ivory-200">
-                    {enquiry.menu.map((m) => (
-                      <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
-                        <DietMark labels={m.dietary_labels} />
-                        <span className="min-w-0 flex-1">
-                          <span className="font-medium text-ink-900">{m.dish_name}</span>
-                          {m.source === 'ai' && <Badge className="ml-2">AI suggestion</Badge>}
-                          <span className="block text-xs text-ink-400">
-                            {m.category_name} · {m.cuisine_name}
+          {(enquiry.source === 'account' || enquiry.menu.length > 0) && (
+            <Card>
+              <CardHeader
+                title="Requested menu"
+                description={enquiry.menu.length ? `${enquiry.menu.length} dishes · prices as at submission` : undefined}
+              />
+              <CardBody>
+                {enquiry.menu.length === 0 ? (
+                  <p className="text-sm text-ink-500">The customer didn't choose any dishes.</p>
+                ) : (
+                  <>
+                    <ul className="divide-y divide-ivory-200">
+                      {enquiry.menu.map((m) => (
+                        <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
+                          <DietMark labels={m.dietary_labels} />
+                          <span className="min-w-0 flex-1">
+                            <span className="font-medium text-ink-900">{m.dish_name}</span>
+                            {m.source === 'ai' && <Badge className="ml-2">AI suggestion</Badge>}
+                            <span className="block text-xs text-ink-400">
+                              {m.category_name} · {m.cuisine_name}
+                            </span>
                           </span>
-                        </span>
-                        <span className="text-ink-500">
-                          {Number(m.quantity).toLocaleString('en-IN')} {QUANTITY_UNITS[m.pricing_unit] ?? ''} × {priceLabel(m.unit_price, m.pricing_unit)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-2 flex justify-between border-t border-ivory-200 pt-3 text-sm">
-                    <span className="font-medium text-ink-700">Customer's estimate</span>
-                    <span className="font-semibold text-forest-800">{formatCurrency(enquiry.estimated_menu_total)}</span>
-                  </p>
-                </>
-              )}
-            </CardBody>
-          </Card>
+                          <span className="text-ink-500">
+                            {Number(m.quantity).toLocaleString('en-IN')} {QUANTITY_UNITS[m.pricing_unit] ?? ''} × {priceLabel(m.unit_price, m.pricing_unit)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 flex justify-between border-t border-ivory-200 pt-3 text-sm">
+                      <span className="font-medium text-ink-700">Customer's estimate</span>
+                      <span className="font-semibold text-forest-800">{formatCurrency(enquiry.estimated_menu_total)}</span>
+                    </p>
+                  </>
+                )}
+              </CardBody>
+            </Card>
+          )}
 
           <Card>
             <CardHeader title="Contact & budget" />
@@ -281,7 +297,15 @@ export default function AdminEnquiryDetailPage() {
         </div>
 
         <div className="space-y-6">
-          <WhatsappCard customer={enquiry.customer} />
+          <AssignmentCard
+            key={enquiry.assigned_to ?? 'none'}
+            enquiry={enquiry}
+            onChange={async () => setData(await getAdminEnquiry(enquiry.id))}
+          />
+
+          <PaymentsCard enquiryId={enquiry.id} canRecord />
+
+          {enquiry.customer && <WhatsappCard customer={enquiry.customer} />}
 
           <AdminNotes
             enquiryId={enquiry.id}
@@ -309,7 +333,7 @@ export default function AdminEnquiryDetailPage() {
                       </p>
                       <p className="text-xs text-ink-400">
                         {timestamp.format(new Date(h.created_at))}
-                        {h.by && ` · ${h.by.role === 'admin' ? h.by.full_name || 'Owner' : 'Customer'}`}
+                        {h.by && ` · ${h.by.role === 'admin' ? h.by.full_name || 'Owner' : h.by.role === 'salesperson' ? h.by.full_name || 'Salesperson' : 'Customer'}`}
                       </p>
                     </li>
                   )

@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, CircleCheck, CircleX, ClipboardList, FilePen, FileText, HandCoins, Inbox } from 'lucide-react'
+import { Bell, CalendarClock, CircleCheck, CircleX, ClipboardCheck, ClipboardList, FilePen, FileText, HandCoins, Inbox, IndianRupee } from 'lucide-react'
 
 // Icon and colour per notification type. Keys MUST match the CHECK constraint on
 // public.notifications.type in supabase/migrations/20261120090000_core_schema.sql
@@ -11,6 +11,8 @@ export const NOTIFICATION_TYPES = {
   quotation_accepted: { icon: CircleCheck, tone: 'forest' },
   quotation_rejected: { icon: CircleX, tone: 'burgundy' },
   quotation_negotiation: { icon: HandCoins, tone: 'gold' },
+  quotation_review: { icon: ClipboardCheck, tone: 'gold' },
+  payment_recorded: { icon: IndianRupee, tone: 'forest' },
   event_reminder: { icon: CalendarClock, tone: 'gold' },
   general: { icon: Bell, tone: 'neutral' },
 }
