@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import { BadgeCheck, ShieldCheck, UserRound } from 'lucide-react'
+import { BadgeCheck, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext.js'
 import Logo from '@/components/brand/Logo.jsx'
 import Button from '@/components/ui/Button.jsx'
@@ -26,6 +26,10 @@ function HeaderActions() {
       <Button to="/sales/login" variant="secondary" size="sm" className="px-2.5 sm:px-3.5">
         <BadgeCheck className="size-4" aria-hidden="true" />
         Staff login
+      </Button>
+      <Button to="/admin/login" variant="secondary" size="sm" className="px-2.5 sm:px-3.5">
+        <ShieldCheck className="size-4" aria-hidden="true" />
+        Admin login
       </Button>
       <Button to="/enquire" size="sm" className="hidden px-3.5 sm:inline-flex">
         Enquire now
@@ -64,10 +68,6 @@ export default function PublicLayout() {
               <Link to="/sales/login" className="inline-flex items-center gap-1.5 text-ivory-200/80 hover:text-ivory-50">
                 <BadgeCheck className="size-3.5" aria-hidden="true" />
                 Staff login
-              </Link>
-              <Link to="/login" className="inline-flex items-center gap-1.5 text-ivory-200/80 hover:text-ivory-50">
-                <UserRound className="size-3.5" aria-hidden="true" />
-                Customer login
               </Link>
               <Link to="/admin/login" className="inline-flex items-center gap-1.5 text-ivory-200/80 hover:text-ivory-50">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
