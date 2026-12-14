@@ -1,4 +1,4 @@
-import { Bell, CalendarRange, ClipboardCheck, ClipboardList, FileSpreadsheet, History, IndianRupee, LayoutDashboard, PackagePlus, Plus, Table2, Tags, UserRound, UsersRound, UtensilsCrossed } from 'lucide-react'
+import { Bell, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, FileSpreadsheet, IndianRupee, LayoutDashboard, PackagePlus, Plus, Table2, Tags, UserRound, UsersRound, UtensilsCrossed } from 'lucide-react'
 
 // Navigation grows as each phase adds pages (enquiries, quotations, …).
 
@@ -22,7 +22,7 @@ export const ADMIN_NAV = [
   { to: '/admin/addons', label: 'Add-ons', icon: PackagePlus },
   { to: '/admin/export', label: 'Data export', icon: FileSpreadsheet },
   { to: '/admin/staff', label: 'Staff', icon: UsersRound },
-  { to: '/admin/audit', label: 'Audit log', icon: History },
+  { to: '/admin/calendar', label: 'Calendar', icon: CalendarDays },
 ]
 
 export const SALES_NAV = [

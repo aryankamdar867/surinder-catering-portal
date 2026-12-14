@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminGuestOnly, CustomerArea, GuestOnly, RequireAdmin, RequireAuth, RequireSalesperson, SalesGuestOnly } from '@/auth/guards.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import AuthLayout from '@/layouts/AuthLayout.jsx'
@@ -33,7 +33,7 @@ const CustomerEventMasterPage = lazy(() => import('@/pages/admin/master/Customer
 const CustomerRecordPage = lazy(() => import('@/pages/admin/master/CustomerRecordPage.jsx'))
 const DataExportPage = lazy(() => import('@/pages/admin/DataExportPage.jsx'))
 const StaffPage = lazy(() => import('@/pages/admin/StaffPage.jsx'))
-const AuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage.jsx'))
+const AdminCalendarPage = lazy(() => import('@/pages/admin/AdminCalendarPage.jsx'))
 const SalesLayout = lazy(() => import('@/layouts/SalesLayout.jsx'))
 const SalesDashboardPage = lazy(() => import('@/pages/sales/SalesDashboardPage.jsx'))
 const SalesEnquiryPage = lazy(() => import('@/pages/sales/SalesEnquiryPage.jsx'))
@@ -121,7 +121,10 @@ export default function App() {
               <Route path="master/:customerId" element={<CustomerRecordPage />} />
               <Route path="export" element={<DataExportPage />} />
               <Route path="staff" element={<StaffPage />} />
-              <Route path="audit" element={<AuditLogPage />} />
+              <Route path="calendar" element={<AdminCalendarPage />} />
+              {/* The audit log page was replaced by the calendar; old bookmarks land there. The
+                  audit_log table, its triggers and policies are unchanged. */}
+              <Route path="audit" element={<Navigate to="/admin/calendar" replace />} />
             </Route>
           </Route>
         </Route>
