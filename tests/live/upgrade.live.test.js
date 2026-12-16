@@ -119,7 +119,7 @@ describe('LIVE upgrade workflow', { skip: enabled ? false : 'set LIVE_TESTS=1 (a
 
   test('staff: admin creates two salespersons through /api/staff (no email sent)', async () => {
     for (const k of ['salesA', 'salesB']) {
-      const r = await call(api.staff, { who: 'admin', body: { action: 'create', email: email(k), full_name: `UPG ${k}` } })
+      const r = await call(api.staff, { who: 'admin', body: { action: 'create', email: email(k), full_name: `UPG ${k}`, password: `Upg-${crypto.randomUUID()}-1a` } })
       assert.equal(r.status, 201, JSON.stringify(r.body))
       assert.equal(r.body.invitation, 'not_sent')
       ids[k] = r.body.staff.id

@@ -52,9 +52,9 @@ async function callStaffApi(body) {
   return result
 }
 
-/** Creates a salesperson account. No password is set and no email is sent. */
-export function createSalesperson({ email, fullName }) {
-  return callStaffApi({ action: 'create', email, full_name: fullName })
+/** Creates a salesperson account with the admin-chosen initial password. No email is sent. */
+export function createSalesperson({ email, fullName, password }) {
+  return callStaffApi({ action: 'create', email, full_name: fullName, password })
 }
 
 /** Returns { staff, loginBlocked, warning? }. */

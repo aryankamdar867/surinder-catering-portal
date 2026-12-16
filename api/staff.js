@@ -2,7 +2,7 @@ import { createClient as supabaseCreateClient } from '@supabase/supabase-js'
 
 // POST /api/staff – staff account management for active admins.
 //
-//   { "action": "create",     "email": "...", "full_name": "..." }
+//   { "action": "create",     "email": "...", "full_name": "...", "password": "..." }
 //   { "action": "set_active", "user_id": "<uuid>", "active": true|false, "reason": "..." }
 //
 // Guarantees:
@@ -15,8 +15,9 @@ import { createClient as supabaseCreateClient } from '@supabase/supabase-js'
 //  * The role change and (de)activation happen in admin_register_staff() /
 //    admin_set_staff_active(), called with the ADMIN'S token, so the database re-checks the
 //    admin and the audit log records the real admin as the actor.
-//  * New staff accounts get no password and NO EMAIL IS SENT. Invitations / password set-up
-//    links are enabled in a later phase, once custom SMTP is configured.
+//  * The admin sets the salesperson's initial password. It is passed straight to Supabase Auth
+//    (which stores only a bcrypt hash) and is never written to our tables, the audit log, a log
+//    line or a response. NO EMAIL IS SENT.
 //  * Only salespersons are created here. Admins are still promoted in the SQL editor.
 //  * Deactivation is enforced by the database at once (every RLS policy and function), even
 //    for a session that is still open. The login ban additionally stops new sign-ins and
@@ -37,6 +38,15 @@ const fail = (status, error) => json(status, { error })
 
 const noSession = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
 
+/** Same rules as validatePassword() in src/utils/validation.js. */
+function validateInitialPassword(value) {
+  if (typeof value !== 'string' || !value) return 'Set an initial password for the salesperson.'
+  if (value.length < 8) return 'The initial password must be at least 8 characters.'
+  if (value.length > 72) return 'The initial password must be 72 characters or fewer.'
+  if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) return 'The initial password must include at least one letter and one number.'
+  return undefined
+}
+
 /** Validated input for each action, or { error }. Exported for the unit tests. */
 export function parseStaffRequest(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'Invalid request.' }
@@ -49,7 +59,9 @@ export function parseStaffRequest(body) {
     if (fullName.length < 2 || fullName.length > 120 || /[\u0000-\u001f\u007f<>]/.test(fullName)) {
       return { error: "Enter the salesperson's full name (2 to 120 characters)." }
     }
-    return { action: 'create', email, fullName }
+    const passwordError = validateInitialPassword(body.password)
+    if (passwordError) return { error: passwordError }
+    return { action: 'create', email, fullName, password: body.password }
   }
 
   if (body.action === 'set_active') {
@@ -123,13 +135,15 @@ export function createStaffHandler({ createClient = supabaseCreateClient, env = 
     if (input.action === 'create') {
       const { data: created, error: createError } = await service.auth.admin.createUser({
         email: input.email,
-        // The admin vouches for the address. There is no password: the salesperson sets one
-        // through a link sent to this address once invitations are enabled (custom SMTP).
+        // Supabase Auth hashes this; it is never stored or logged by us.
+        password: input.password,
+        // The admin vouches for the address, so the salesperson can sign in straight away.
         email_confirm: true,
         user_metadata: { full_name: input.fullName },
       })
       if (createError || !created?.user) {
         if (isDuplicateUser(createError)) return fail(409, 'An account with this email already exists.')
+        if (createError?.code === 'weak_password') return fail(400, 'That password is too weak. Choose a longer or less common one.')
         console.error('staff: createUser failed', createError?.status, createError?.code)
         return fail(502, "We couldn't create the account. Please try again.")
       }

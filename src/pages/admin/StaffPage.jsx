@@ -10,16 +10,17 @@ import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
 import Field from '@/components/ui/Field.jsx'
+import PasswordField from '@/components/ui/PasswordField.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import { STAFF_ROLES } from '@/constants/staff.js'
 import { useAsync } from '@/hooks/useAsync.js'
 import { countOpenAssignments, createSalesperson, listStaff, setStaffActive } from '@/services/staffService.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatDate } from '@/utils/format.js'
-import { validateEmail } from '@/utils/validation.js'
+import { PASSWORD_HINT, validateEmail, validatePassword } from '@/utils/validation.js'
 
 function AddSalesperson({ onCreated }) {
-  const [values, setValues] = useState({ fullName: '', email: '' })
+  const [values, setValues] = useState({ fullName: '', email: '', password: '' })
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
 
@@ -31,14 +32,15 @@ function AddSalesperson({ onCreated }) {
     const next = {
       fullName: name.length < 2 || name.length > 120 ? 'Enter their full name (2 to 120 characters).' : undefined,
       email: validateEmail(values.email),
+      password: validatePassword(values.password),
     }
     setErrors(next)
-    if (next.fullName || next.email) return
+    if (next.fullName || next.email || next.password) return
     setSaving(true)
     try {
-      await createSalesperson({ email: values.email.trim(), fullName: name })
+      await createSalesperson({ email: values.email.trim(), fullName: name, password: values.password })
       toast.success(`${name} was added as a salesperson.`)
-      setValues({ fullName: '', email: '' })
+      setValues({ fullName: '', email: '', password: '' })
       onCreated()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -51,17 +53,27 @@ function AddSalesperson({ onCreated }) {
     <Card>
       <CardHeader title="Add a salesperson" description="Creates their sales account. Only owners can do this." />
       <CardBody>
-        <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+        <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2 sm:items-start lg:grid-cols-[1fr_1fr_1fr_auto]">
           <Field label="Full name" name="fullName" value={values.fullName} onChange={change} error={errors.fullName} maxLength={120} autoComplete="off" />
           <Field label="Email" name="email" type="email" value={values.email} onChange={change} error={errors.email} maxLength={254} autoComplete="off" />
+          <PasswordField
+            label="Set initial password"
+            name="password"
+            value={values.password}
+            onChange={change}
+            error={errors.password}
+            hint={PASSWORD_HINT}
+            maxLength={72}
+            autoComplete="new-password"
+          />
           <Button type="submit" loading={saving} className="sm:mt-7">
             <UserPlus className="size-4" aria-hidden="true" />
             Add
           </Button>
         </form>
-        <Alert tone="warning" className="mt-4">
-          Invitation emails are not sent yet. The account is created without a password; sign-in links will be sent once
-          the custom email (SMTP) setup is finished.
+        <Alert tone="info" className="mt-4">
+          No email is sent. Share the initial password with the salesperson privately; they sign in with this email and
+          password on the Staff login page. The password isn't stored anywhere you can see it again.
         </Alert>
       </CardBody>
     </Card>

@@ -125,13 +125,13 @@ describe('Phase 2 on staging', { skip: configured ? false : `${stagingFile} not 
   })
 
   test('/api/staff creates a salesperson without sending any email (admin only)', async () => {
-    const refused = await callStaff('salesA', { action: 'create', email: email('new'), full_name: 'P2 New' })
+    const refused = await callStaff('salesA', { action: 'create', email: email('new'), full_name: 'P2 New', password: 'P2-initial-pass-1' })
     assert.equal(refused.status, 403)
-    const created = await callStaff('admin', { action: 'create', email: email('new'), full_name: 'P2 New' })
+    const created = await callStaff('admin', { action: 'create', email: email('new'), full_name: 'P2 New', password: 'P2-initial-pass-1' })
     assert.equal(created.status, 201, JSON.stringify(created.body))
     assert.equal(created.body.invitation, 'not_sent')
     users.new = created.body.staff.id
-    const dup = await callStaff('admin', { action: 'create', email: email('new'), full_name: 'P2 New' })
+    const dup = await callStaff('admin', { action: 'create', email: email('new'), full_name: 'P2 New', password: 'P2-initial-pass-1' })
     assert.equal(dup.status, 409)
   })
 

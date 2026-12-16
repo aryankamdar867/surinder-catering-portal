@@ -43,7 +43,8 @@ const post = (body, { token = 'user-jwt' } = {}) =>
     body: typeof body === 'string' ? body : JSON.stringify(body),
   })
 
-const createBody = { action: 'create', email: '  New.Sales@Example.com ', full_name: '  Ravi   Kumar ' }
+const PASSWORD = 'Initial-Pass-9f3k'
+const createBody = { action: 'create', email: '  New.Sales@Example.com ', full_name: '  Ravi   Kumar ', password: PASSWORD }
 
 async function run(body, opts = {}, reqOpts) {
   const fake = fakeSupabase(opts)
@@ -57,11 +58,18 @@ const serviceCalls = (calls) => calls.filter(([kind, name]) => kind === 'service
 
 describe('input validation', () => {
   test('create: normalises email and name; rejects bad values', () => {
-    assert.deepEqual(parseStaffRequest(createBody), { action: 'create', email: 'new.sales@example.com', fullName: 'Ravi Kumar' })
+    assert.deepEqual(parseStaffRequest(createBody), { action: 'create', email: 'new.sales@example.com', fullName: 'Ravi Kumar', password: PASSWORD })
     assert.ok(parseStaffRequest({ ...createBody, email: 'not-an-email' }).error)
     assert.ok(parseStaffRequest({ ...createBody, full_name: 'X' }).error)
     assert.ok(parseStaffRequest({ ...createBody, full_name: '<script>alert(1)</script>' }).error)
     assert.ok(parseStaffRequest({ ...createBody, email: `${'a'.repeat(250)}@x.io` }).error)
+  })
+
+  test('create: the initial password is mandatory and must meet the rules', () => {
+    for (const password of [undefined, '', 12345678, 'short1', 'lettersonly', '12345678', `a1${'x'.repeat(71)}`]) {
+      assert.ok(parseStaffRequest({ ...createBody, password }).error, String(password))
+    }
+    assert.equal(parseStaffRequest({ ...createBody, password: 'abcdefg1' }).password, 'abcdefg1')
   })
 
   test('set_active: needs a uuid and a real boolean', () => {
@@ -115,17 +123,16 @@ describe('authorisation happens before any secret-key call', () => {
 })
 
 describe('create', () => {
-  test('creates the auth user (no password, no email) and registers it with the ADMIN token', async () => {
+  test('creates the auth user with the initial password (no email) and registers it with the ADMIN token', async () => {
     const r = await run(createBody)
     assert.equal(r.status, 201)
     assert.equal(r.body.invitation, 'not_sent')
     const create = r.calls.find(([, name]) => name === 'createUser')
     assert.equal(create[0], 'service')
-    assert.deepEqual(create[2], { email: 'new.sales@example.com', email_confirm: true, user_metadata: { full_name: 'Ravi Kumar' } })
-    assert.ok(!('password' in create[2]))
+    assert.deepEqual(create[2], { email: 'new.sales@example.com', password: PASSWORD, email_confirm: true, user_metadata: { full_name: 'Ravi Kumar' } })
     const register = r.calls.find(([, , name]) => name === 'admin_register_staff')
     assert.equal(register[0], 'caller', 'role change runs as the admin, so the audit log names them')
-    assert.deepEqual(register[3], { p_user_id: NEW_ID, p_full_name: 'Ravi Kumar' })
+    assert.deepEqual(register[3], { p_user_id: NEW_ID, p_full_name: 'Ravi Kumar' }, 'the password never reaches the database')
     // No invitation / magic-link / reset call of any kind.
     assert.ok(!r.calls.some(([, name]) => /invite|generateLink|resetPassword/i.test(name)))
   })
@@ -141,6 +148,28 @@ describe('create', () => {
     assert.equal(r.status, 400)
     assert.equal(r.body.error, 'This account is already a staff account.')
     assert.deepEqual(r.calls.find(([, name]) => name === 'deleteUser'), ['service', 'deleteUser', NEW_ID])
+  })
+
+  test('weak password rejected by Supabase: 400, nothing registered', async () => {
+    const r = await run(createBody, { createError: { code: 'weak_password', message: 'Password is known to be weak' } })
+    assert.equal(r.status, 400)
+    assert.ok(!r.calls.some(([, , name]) => name === 'admin_register_staff'))
+  })
+
+  test('the password never appears in a response or a log line', async () => {
+    const logged = []
+    const orig = console.error
+    console.error = (...args) => logged.push(args.map(String).join(' '))
+    try {
+      for (const opts of [{}, { createError: { code: 'x', message: 'boom' } }, { rpcErrors: { admin_register_staff: { code: 'XX000', message: 'db' } } }]) {
+        const r = await run(createBody, opts)
+        assert.ok(!r.text.includes(PASSWORD), JSON.stringify(opts))
+      }
+    } finally {
+      console.error = orig
+    }
+    assert.ok(logged.length > 0)
+    assert.ok(!logged.some((line) => line.includes(PASSWORD)))
   })
 
   test('the secret key never appears in any response', async () => {
