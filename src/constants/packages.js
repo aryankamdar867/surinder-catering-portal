@@ -4,8 +4,11 @@
 export const FOOD_PREFERENCES = {
   veg: { label: 'Veg', short: 'Veg' },
   non_veg: { label: 'Non-Veg', short: 'Non-Veg' },
-  both: { label: 'Both (Veg + Non-Veg)', short: 'Veg + Non-Veg' },
+  both: { label: 'Mixed (Veg + Non-Veg)', short: 'Veg + Non-Veg' },
 }
+
+// Package code to badge "Most popular" on the Packages page (e.g. 'medium'). null = no badge.
+export const POPULAR_PACKAGE_CODE = null
 
 export const SEGMENTS = {
   standard: 'Standard',
@@ -55,5 +58,8 @@ export const PAYMENT_METHODS = {
   other: 'Other',
 }
 
+// Team-facing (Admin / Sales) label for a quotation that still has unpriced items.
 export const PENDING_PRICING = 'Pending admin pricing'
+// Customer-facing: shown only once a chosen package or add-on really has no price.
+export const PRICE_IN_QUOTATION = 'We’ll confirm this price in your quotation'
 export const TENTATIVE_TEXT = 'TENTATIVE QUOTATION – SUBJECT TO ADMIN APPROVAL'

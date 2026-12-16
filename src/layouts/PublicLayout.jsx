@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import { BadgeCheck, ShieldCheck } from 'lucide-react'
+import { Mail, MapPin, Menu, Phone, X } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext.js'
 import Logo from '@/components/brand/Logo.jsx'
 import Button from '@/components/ui/Button.jsx'
+import { BUSINESS } from '@/constants/business.js'
 import { cn } from '@/utils/cn.js'
 
 const SITE_NAV = [
@@ -12,47 +14,67 @@ const SITE_NAV = [
 ]
 
 const navClass = ({ isActive }) =>
-  cn('shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition', isActive ? 'bg-forest-800 text-ivory-50' : 'text-ink-700 hover:bg-ivory-100 hover:text-forest-800')
+  cn('inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-sm font-medium transition pointer-coarse:min-h-11', isActive ? 'bg-forest-800 text-ivory-50' : 'text-ink-700 hover:bg-ivory-100 hover:text-forest-800')
 
-function HeaderActions() {
+const footerLinkClass = 'inline-flex items-center gap-2 py-1.5 text-ivory-200/80 transition hover:text-ivory-50 pointer-coarse:min-h-11'
+const phones = (BUSINESS.phone ?? '').split(',').map((p) => p.trim()).filter(Boolean)
+
+const menuLinkClass = ({ isActive }) =>
+  cn('block rounded-xl px-4 py-3 text-base font-medium transition', isActive ? 'bg-forest-800 text-ivory-50' : 'text-ink-700 hover:bg-ivory-100 hover:text-forest-800')
+
+/** Where the account link goes: a signed-in team member's area, the customer account, or the customer login. */
+function useAccountLink() {
   const { loading, user, isAdmin, isSalesperson } = useAuth()
   if (loading) return null
-  if (user) {
-    const [to, label] = isAdmin ? ['/admin', 'Owner portal'] : isSalesperson ? ['/sales', 'Sales portal'] : ['/account', 'My account']
-    return <Button to={to} size="sm">{label}</Button>
-  }
-  return (
-    <div className="flex items-center gap-1 sm:gap-2">
-      <Button to="/sales/login" variant="secondary" size="sm" className="px-2.5 sm:px-3.5">
-        <BadgeCheck className="size-4" aria-hidden="true" />
-        Staff login
-      </Button>
-      <Button to="/admin/login" variant="secondary" size="sm" className="px-2.5 sm:px-3.5">
-        <ShieldCheck className="size-4" aria-hidden="true" />
-        Admin login
-      </Button>
-      <Button to="/enquire" size="sm" className="hidden px-3.5 sm:inline-flex">
-        Enquire now
-      </Button>
-    </div>
-  )
+  if (!user) return { to: '/login', label: 'My account' }
+  if (isAdmin) return { to: '/admin', label: 'Admin' }
+  if (isSalesperson) return { to: '/sales', label: 'Sales' }
+  return { to: '/account', label: 'My account' }
 }
 
 export default function PublicLayout() {
+  const account = useAccountLink()
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  // The phone menu closes when a link in it is chosen and with Escape.
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-ivory-200/80 bg-ivory-50/90 backdrop-blur">
-        <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
-          <Logo compact />
+      <header className="relative z-30 border-b border-ivory-200/80 bg-ivory-50/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:h-18 sm:px-6">
+          <Logo compact className="min-w-0" />
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {SITE_NAV.map((n) => <NavLink key={n.to} to={n.to} className={navClass}>{n.label}</NavLink>)}
+            {account && <NavLink to={account.to} className={navClass}>{account.label}</NavLink>}
           </nav>
-          <HeaderActions />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Button to="/enquire" size="sm" className="px-3 sm:px-3.5" onClick={() => setMenuOpen(false)}>
+              Enquire now
+            </Button>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              className="grid size-9 place-items-center rounded-xl text-forest-900 hover:bg-ivory-100 pointer-coarse:size-11 md:hidden"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              aria-controls="site-mobile-menu"
+            >
+              {menuOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+            </button>
+          </div>
         </div>
-        {/* Phones: the same links in a scrollable row under the header. */}
-        <nav aria-label="Main (mobile)" className="flex gap-1 overflow-x-auto px-3 pb-2 md:hidden">
-          {SITE_NAV.map((n) => <NavLink key={n.to} to={n.to} className={navClass}>{n.label}</NavLink>)}
-        </nav>
+        {menuOpen && (
+          <nav id="site-mobile-menu" aria-label="Main (mobile)" className="absolute inset-x-0 top-full border-b border-ivory-200 bg-ivory-50 px-3 py-3 shadow-card md:hidden">
+            {SITE_NAV.map((n) => <NavLink key={n.to} to={n.to} className={menuLinkClass} onClick={() => setMenuOpen(false)}>{n.label}</NavLink>)}
+            {account && <NavLink to={account.to} className={menuLinkClass} onClick={() => setMenuOpen(false)}>{account.label}</NavLink>}
+          </nav>
+        )}
       </header>
 
       <main className="flex-1">
@@ -60,23 +82,57 @@ export default function PublicLayout() {
       </main>
 
       <footer className="bg-forest-900 text-ivory-100">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <Logo light />
-          <div className="flex flex-col gap-3 sm:items-end">
-            <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-              <Link to="/enquire" className="text-ivory-200/80 hover:text-ivory-50">Send an enquiry</Link>
-              <Link to="/sales/login" className="inline-flex items-center gap-1.5 text-ivory-200/80 hover:text-ivory-50">
-                <BadgeCheck className="size-3.5" aria-hidden="true" />
-                Staff login
-              </Link>
-              <Link to="/admin/login" className="inline-flex items-center gap-1.5 text-ivory-200/80 hover:text-ivory-50">
-                <ShieldCheck className="size-3.5" aria-hidden="true" />
-                Admin login
-              </Link>
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.2fr_1fr_1fr]">
+          <div>
+            <Logo light />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ivory-200/80">Catering for weddings, celebrations and corporate events.</p>
+          </div>
+          <div>
+            <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-gold-300">Contact</h2>
+            <ul className="mt-3 space-y-1 text-sm text-ivory-200/80">
+              {phones.map((p) => (
+                <li key={p}>
+                  <a href={`tel:${p.replace(/[^\d+]/g, '')}`} className={footerLinkClass}>
+                    <Phone className="size-4 shrink-0" aria-hidden="true" />
+                    {p}
+                  </a>
+                </li>
+              ))}
+              {BUSINESS.email && (
+                <li>
+                  <a href={`mailto:${BUSINESS.email}`} className={footerLinkClass}>
+                    <Mail className="size-4 shrink-0" aria-hidden="true" />
+                    {BUSINESS.email}
+                  </a>
+                </li>
+              )}
+              {BUSINESS.address && (
+                <li className="flex gap-2 py-1.5">
+                  <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <address className="not-italic">{BUSINESS.address}</address>
+                </li>
+              )}
+              {BUSINESS.serviceArea && <li className="py-1.5">Serving {BUSINESS.serviceArea}</li>}
+            </ul>
+          </div>
+          <div>
+            <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-gold-300">Plan your event</h2>
+            <nav aria-label="Footer">
+              <ul className="mt-3 space-y-1 text-sm">
+                {[['/menu', 'Our menu'], ['/packages', 'Packages & prices'], ['/enquire', 'Send an enquiry'], ['/login', 'My account']].map(([to, label]) => (
+                  <li key={to}><Link to={to} className={footerLinkClass}>{label}</Link></li>
+                ))}
+              </ul>
             </nav>
-            <p className="text-sm text-ivory-200/70">
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-xs text-ivory-200/80 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p>
               © {new Date().getFullYear()} Surinder Caterers. All rights reserved.
+              {BUSINESS.fssaiLicence && <span className="block sm:inline"><span className="hidden sm:inline"> · </span>FSSAI Lic. No. {BUSINESS.fssaiLicence}</span>}
             </p>
+            <Link to="/team-login" className={cn(footerLinkClass, 'self-start sm:self-auto')}>Team login</Link>
           </div>
         </div>
       </footer>

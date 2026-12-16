@@ -17,7 +17,7 @@ export default function NotificationBell({ tone = 'light' }) {
       aria-haspopup="dialog"
       aria-expanded={panelOpen}
       className={cn(
-        'relative grid size-10 shrink-0 place-items-center rounded-xl transition',
+        'relative grid size-10 shrink-0 place-items-center rounded-xl transition pointer-coarse:size-11',
         tone === 'dark' ? 'text-ivory-50 hover:bg-white/10' : 'text-ink-700 hover:bg-ivory-100 hover:text-forest-800',
       )}
     >

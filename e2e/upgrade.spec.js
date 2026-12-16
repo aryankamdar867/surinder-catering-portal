@@ -1,4 +1,4 @@
-// Upgrade UI, end to end in a real browser against the live project: public site with Staff
+// Upgrade UI, end to end in a real browser against the live project: public site with Team
 // login, a real enquiry sent through the browser form (Cloudflare Turnstile TEST widget), the
 // new admin pages with real data, and the salesperson portal.
 // Everything created here is tagged upg-e2e and removed in afterAll (audit entries remain).
@@ -34,46 +34,51 @@ test.beforeAll(cleanup)
 test.afterAll(cleanup)
 
 test.describe('public site', () => {
-  test('Staff login is visible on desktop and phone; packages and menu are public', async ({ page }) => {
+  test('Team login is in the footer on desktop and phone; packages and menu are public', async ({ page }) => {
     for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(size)
       await page.goto('/')
-      const staff = page.getByRole('link', { name: 'Staff login' }).locator('visible=true').first()
-      await expect(staff).toBeVisible()
-      await expect(staff).toHaveAttribute('href', '/sales/login')
+      const team = page.locator('footer').getByRole('link', { name: 'Team login' })
+      await expect(team).toBeVisible()
+      await expect(team).toHaveAttribute('href', '/team-login')
       expect(await horizontalOverflow(page)).toBeNull()
     }
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/packages')
     await expect(page.getByRole('heading', { name: 'Choose your package' })).toBeVisible()
-    await expect(page.getByText('₹550.00 / guest').first()).toBeVisible()
-    await expect(page.getByText('₹1,050.00 / guest').first()).toBeVisible()
+    await expect(page.getByText('₹550 / guest').first()).toBeVisible()
+    await expect(page.getByText('₹1,050 / guest').first()).toBeVisible()
     await page.goto('/menu')
     await expect(page.getByRole('heading', { name: /dishes to choose from/ })).toBeVisible()
-    await page.getByRole('link', { name: 'Staff login' }).first().click()
+    await page.locator('footer').getByRole('link', { name: 'Team login' }).click()
+    await page.getByRole('link', { name: /Sales login/ }).click()
     await expect(page.getByRole('heading', { name: 'Sales login' })).toBeVisible()
   })
 
   test('a visitor sends a two-function enquiry without an account', async ({ page }) => {
     await page.goto('/enquire')
     await expect(page.getByRole('heading', { name: 'Send an enquiry' })).toBeVisible()
-    // Function 1: Mehendi, Basic, Veg, 40 guests (billed at the 50 minimum).
-    await page.getByLabel('Function name').fill('Mehendi')
-    await page.getByLabel('Date').fill(inDays(70))
-    await page.getByLabel('Guests').fill('40')
-    await page.getByText('Basic', { exact: true }).first().click()
-    await expect(page.getByText('Billed for a minimum of 50 guests.')).toBeVisible()
-    await expect(page.getByText('Estimate ₹27,500.00')).toBeVisible()
-    // Function 2: Wedding, Custom → pending admin pricing.
-    await page.getByRole('button', { name: 'Add another function' }).click()
-    const second = page.locator('section').filter({ has: page.getByRole('heading', { name: /^Function 2/, level: 3 }) }).last()
-    await second.getByLabel('Function name').fill('Wedding')
-    await second.getByLabel('Guests').fill('150')
-    await second.getByText('Custom', { exact: true }).click()
-    await expect(page.getByText('pending admin pricing').first()).toBeVisible()
-    // Event and contact.
+    const fnCard = (n) => page.locator('section').filter({ has: page.getByRole('heading', { name: new RegExp(`^Function ${n}`), level: 3 }) }).last()
+    // Step 1: event, then Function 1 (Mehendi, Veg, 40 guests → billed at the 50 minimum) and Function 2.
     await page.getByLabel('Event type').selectOption('wedding')
     await page.getByLabel('Event location').fill('[UPG-E2E] Test lawn')
+    await fnCard(1).getByLabel('Function name').fill('Mehendi')
+    await fnCard(1).getByLabel('Date').fill(inDays(70))
+    await fnCard(1).getByLabel('Guests').fill('40')
+    await expect(fnCard(1).getByText("Minimum 50 guests. We'll bill for 50.")).toBeVisible()
+    await page.getByRole('button', { name: 'Add another function' }).click()
+    await fnCard(2).getByLabel('Function name').fill('Wedding')
+    await fnCard(2).getByLabel('Guests').fill('150')
+    await page.getByRole('button', { name: 'Continue' }).click()
+    // Step 2: Basic for Function 1, Custom for Function 2 → price confirmed in the quotation.
+    await fnCard(1).getByText('Basic', { exact: true }).click()
+    await expect(fnCard(1).getByText('Estimate ₹27,500')).toBeVisible()
+    await fnCard(2).getByText('Custom', { exact: true }).click()
+    await expect(page.getByText('We’ll confirm this price in your quotation').first()).toBeVisible()
+    await page.getByRole('button', { name: 'Continue' }).click()
+    // Step 3: add-ons are optional.
+    await page.getByRole('button', { name: 'Continue' }).click()
+    // Step 4: contact.
     await page.getByLabel('Your name').fill('UPG E2E Customer')
     await page.getByLabel('Phone').fill('+91 90000 66666')
     await page.getByLabel('Email').fill(CUSTOMER_EMAIL)
@@ -98,7 +103,7 @@ test.describe('admin', () => {
     await page.goto('/admin/packages')
     await expect(page.getByRole('heading', { name: 'Packages & prices' })).toBeVisible()
     await expect(page.getByLabel('Medium Veg Standard rate')).toHaveValue('800')
-    await expect(page.getByLabel('Medium Both (Veg + Non-Veg) Standard rate')).toHaveValue('')
+    await expect(page.getByLabel('Medium Mixed (Veg + Non-Veg) Standard rate')).toHaveValue('')
 
     await page.goto('/admin/addons')
     await expect(page.getByText('Kulhad Chai Bar')).toBeVisible()
@@ -138,9 +143,9 @@ test.describe('salesperson', () => {
     await expect(page.getByText('TENTATIVE QUOTATION – SUBJECT TO ADMIN APPROVAL')).toBeVisible()
     await expect(page.getByText('Pending admin pricing').first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Submit for approval' })).toBeVisible()
-    // A salesperson never sees the owner portal.
+    // A salesperson never sees Admin.
     await page.goto('/admin/packages')
-    await expect(page.getByRole('heading', { name: 'Owner access only' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Admin access only' })).toBeVisible()
     await context.close()
   })
 })

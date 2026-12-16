@@ -7,7 +7,8 @@
 //   package amount  = per-guest rate (GST included) × billable guests
 //   add-on amount   = per_guest: price × guests × qty; fixed / per_function / custom: price × qty;
 //                     free, included and dietary options: 0
-//   A rate or add-on price that isn't set → pending (Pending admin pricing).
+//   A rate or add-on price that isn't set → pending. No package chosen yet → pending too, but
+//   hasPackage is false so the builder doesn't show the "confirm in quotation" message.
 
 const round2 = (n) => Math.round(n * 100) / 100
 
@@ -49,6 +50,7 @@ export function functionEstimate(fn, catalogue) {
   }
   const pending = !pkg || rate === null || addonPending
   return {
+    hasPackage: Boolean(pkg),
     billable,
     minGuests: min,
     belowMinimum: guests > 0 && guests < min,
@@ -60,13 +62,18 @@ export function functionEstimate(fn, catalogue) {
   }
 }
 
-/** Sum over functions; `pending` if any function can't be fully priced. */
+/**
+ * Sum over functions. `pending` if any function can't be fully priced; `unpriced` only if a chosen
+ * package or add-on really has no price; `missingPackage` if a function has no package yet.
+ */
 export function eventEstimate(functions, catalogue) {
   const parts = functions.map((f) => functionEstimate(f, catalogue))
   return {
     parts,
     total: round2(parts.reduce((s, p) => s + p.total, 0)),
     pending: parts.some((p) => p.pending),
+    unpriced: parts.some((p) => p.hasPackage && p.pending),
+    missingPackage: parts.some((p) => !p.hasPackage),
   }
 }
 

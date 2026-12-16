@@ -79,9 +79,9 @@ export function RequireAdmin() {
       <StatusScreen
         icon={ShieldAlert}
         tone="error"
-        title="Owner access only"
+        title="Admin access only"
         message="This area is reserved for the Surinder Caterers team."
-        actions={<Button to={isSalesperson ? '/sales' : '/account'}>{isSalesperson ? 'Go to the sales portal' : 'Go to my account'}</Button>}
+        actions={<Button to={isSalesperson ? '/sales' : '/account'}>{isSalesperson ? 'Go to Sales' : 'Go to my account'}</Button>}
       />
     )
   }
@@ -98,7 +98,7 @@ export function RequireSalesperson() {
         tone="error"
         title="Sales team access only"
         message="This area is for Surinder Caterers salespersons."
-        actions={<Button to={isAdmin ? '/admin' : '/account'}>{isAdmin ? 'Go to the owner portal' : 'Go to my account'}</Button>}
+        actions={<Button to={isAdmin ? '/admin' : '/account'}>{isAdmin ? 'Go to Admin' : 'Go to my account'}</Button>}
       />
     )
   }
@@ -117,7 +117,7 @@ export function CustomerArea() {
 }
 
 /**
- * Staff sign-in pages (owner and sales). A signed-in user with the right role goes to their
+ * Team sign-in pages (Admin and Sales). A signed-in user with the right role goes to their
  * portal; anyone else is told this isn't the right kind of account and can sign out.
  */
 function StaffGuestOnly({ wanted }) {
@@ -130,12 +130,12 @@ function StaffGuestOnly({ wanted }) {
   if (loading) return <PageLoader />
   if (user && isRight) return <Navigate to={safeRedirect(searchParams.get('redirect'), home)} replace />
   if (user) {
-    const kind = wanted === 'admin' ? 'an owner' : 'a sales'
+    const kind = wanted === 'admin' ? 'an admin' : 'a sales'
     return (
       <StatusScreen
         icon={ShieldAlert}
         tone="error"
-        title={wanted === 'admin' ? 'Not an owner account' : 'Not a sales account'}
+        title={wanted === 'admin' ? 'Not an admin account' : 'Not a sales account'}
         message={`You're signed in as ${profile?.email ?? user.email}. Sign out to sign in with ${kind} account.`}
         actions={
           <>

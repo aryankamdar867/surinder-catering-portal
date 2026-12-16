@@ -18,7 +18,7 @@ export default function ToggleGroup({ label, hideLabel = false, name, options, v
             <label
               key={option.value}
               className={cn(
-                'inline-flex cursor-pointer select-none items-center gap-1.5 rounded-lg font-medium transition',
+                'inline-flex cursor-pointer select-none items-center gap-1.5 rounded-lg font-medium transition pointer-coarse:min-h-11',
                 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-forest-600',
                 size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm',
                 active ? 'bg-forest-800 text-ivory-50 shadow-sm' : 'text-ink-700 hover:bg-white',

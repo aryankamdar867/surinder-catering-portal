@@ -129,7 +129,7 @@ test.describe('owner', () => {
   test('sidebar shows Calendar instead of Audit log; the old address redirects', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/admin')
-    const nav = page.getByRole('navigation', { name: 'Owner portal' })
+    const nav = page.getByRole('navigation', { name: 'Admin' })
     await expect(nav.getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/admin/calendar')
     await expect(nav.getByRole('link', { name: 'Audit log' })).toHaveCount(0)
     await page.goto('/admin/audit')

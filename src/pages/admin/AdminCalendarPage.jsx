@@ -234,7 +234,7 @@ export default function AdminCalendarPage() {
                       aria-current={isToday ? 'date' : undefined}
                       className={cn(
                         'grid size-7 place-items-center rounded-full text-sm',
-                        isToday ? 'bg-burgundy-600 font-semibold text-ivory-50' : d.inMonth ? 'font-medium text-ink-900 hover:bg-forest-50' : 'text-ink-400/70',
+                        isToday ? 'bg-burgundy-600 font-semibold text-ivory-50' : d.inMonth ? 'font-medium text-ink-900 hover:bg-forest-50' : 'text-ink-400',
                       )}
                     >
                       {d.day}

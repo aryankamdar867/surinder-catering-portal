@@ -92,7 +92,7 @@ export default function AdminDashboardPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Owner portal" title={`Hello, ${firstName}`} description="Manage Surinder Caterers." />
+      <PageHeader eyebrow="Admin" title={`Hello, ${firstName}`} description="Manage Surinder Caterers." />
       <WorkflowSummary />
 
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -146,7 +146,7 @@ export default function AdminDashboardPage() {
             <ShieldCheck className="size-5" aria-hidden="true" />
           </span>
           <p className="text-sm text-ink-500">
-            Signed in as <strong className="text-ink-900">{profile.email}</strong> with owner access.
+            Signed in as <strong className="text-ink-900">{profile.email}</strong> with admin access.
           </p>
         </CardBody>
       </Card>

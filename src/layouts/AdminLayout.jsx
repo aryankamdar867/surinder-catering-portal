@@ -12,7 +12,7 @@ import { cn } from '@/utils/cn.js'
 
 const linkClass = ({ isActive }) =>
   cn(
-    'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition',
+    'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition pointer-coarse:min-h-11',
     isActive ? 'bg-ivory-50 text-forest-900' : 'text-ivory-200/80 hover:bg-white/10 hover:text-ivory-50',
   )
 
@@ -42,7 +42,7 @@ function SidebarContent({ onNavigate, showBell = false, nav, label, showProfileL
       </nav>
 
       <div className="mt-auto space-y-1 border-t border-white/10 pt-5">
-        <p className="truncate px-3.5 pb-2 text-xs text-ivory-200/60">{profile.email}</p>
+        <p className="truncate px-3.5 pb-2 text-xs text-ivory-200/80">{profile.email}</p>
         {showProfileLink && (
           <NavLink to="/account/profile" className={linkClass} onClick={onNavigate}>
             <UserRound className="size-4" aria-hidden="true" />
@@ -53,7 +53,7 @@ function SidebarContent({ onNavigate, showBell = false, nav, label, showProfileL
           type="button"
           onClick={signOut}
           disabled={signingOut}
-          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ivory-200/80 transition hover:bg-white/10 hover:text-ivory-50 disabled:opacity-60"
+          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ivory-200/80 pointer-coarse:min-h-11 transition hover:bg-white/10 hover:text-ivory-50 disabled:opacity-60"
         >
           <LogOut className="size-4" aria-hidden="true" />
           {signingOut ? 'Signing out…' : 'Sign out'}
@@ -64,10 +64,10 @@ function SidebarContent({ onNavigate, showBell = false, nav, label, showProfileL
 }
 
 /**
- * Staff layout (sidebar + mobile menu). The owner portal uses the defaults; the sales portal
+ * Team layout (sidebar + mobile menu). Admin uses the defaults; Sales
  * passes its own navigation and label (see SalesLayout).
  */
-export default function AdminLayout({ nav = ADMIN_NAV, label = 'Owner portal', showProfileLink = true, notificationsPath = '/admin/notifications' }) {
+export default function AdminLayout({ nav = ADMIN_NAV, label = 'Admin', showProfileLink = true, notificationsPath = '/admin/notifications' }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const sidebar = { nav, label, showProfileLink }
 
@@ -86,7 +86,7 @@ export default function AdminLayout({ nav = ADMIN_NAV, label = 'Owner portal', s
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
-                className="grid size-10 place-items-center rounded-xl text-ivory-50 hover:bg-white/10"
+                className="grid size-10 place-items-center rounded-xl text-ivory-50 hover:bg-white/10 pointer-coarse:size-11"
                 aria-label="Open menu"
                 aria-expanded={menuOpen}
                 aria-controls="admin-mobile-menu"

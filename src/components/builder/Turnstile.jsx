@@ -52,5 +52,6 @@ export default function Turnstile({ onToken, onError, resetKey = 0 }) {
     }
   }, [resetKey])
 
-  return <div ref={ref} className="min-h-16" />
+  // No fixed height: the widget sizes itself (a non-interactive challenge takes no space).
+  return <div ref={ref} data-security-check />
 }

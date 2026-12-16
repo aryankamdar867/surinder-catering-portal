@@ -29,7 +29,8 @@
 
   --color-gold-300: #e9d8b4;
   --color-gold-500: #b8893a;
-  --color-gold-600: #9a702c;
+  /* gold-600 is used for text: ≥ 4.5:1 on ivory, white and gold-tinted badges. */
+  --color-gold-600: #7f5b24;
 
   /* Veg / non-veg food marks only: clearer than the brand green and burgundy. */
   --color-veg: #0a8a2a;
@@ -37,20 +38,21 @@
 
   --color-ink-900: #1d1a16;
   --color-ink-700: #3d3832;
-  --color-ink-500: #6b6358;
-  --color-ink-400: #8d857a;
+  /* Text greys: both ≥ 4.5:1 (WCAG AA) on ivory-50/100, white and forest-50. */
+  --color-ink-500: #5b544a;
+  --color-ink-400: #70685d;
 
   --shadow-card: 0 1px 2px rgb(29 26 22 / 0.04), 0 8px 24px -12px rgb(29 26 22 / 0.12);
 
-  --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Entry animation: a short slide only. Content is fully opaque from the first frame, so it is
+     readable immediately; reduced-motion turns it off (below). */
+  --animate-fade-up: fade-up 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @keyframes fade-up {
     from {
-      opacity: 0;
-      transform: translateY(12px);
+      transform: translateY(6px);
     }
     to {
-      opacity: 1;
       transform: translateY(0);
     }
   }
@@ -88,5 +90,10 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-fade-up {
+    animation: none !important;
   }
 }

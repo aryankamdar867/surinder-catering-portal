@@ -105,7 +105,7 @@ export default function PackagesAdminPage() {
       <div className="mb-8">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-burgundy-600">Pricing</p>
         <h1 className="mt-2 text-4xl font-semibold text-forest-900 sm:text-5xl">Packages &amp; prices</h1>
-        <p className="mt-2 max-w-2xl text-ink-500">Per-guest rates include GST. Leave a rate empty for “pending admin pricing”. The Both rate is separate and never taken from Non-Veg. Every change is in the audit log.</p>
+        <p className="mt-2 max-w-2xl text-ink-500">Per-guest rates include GST. Leave a rate empty for “pending admin pricing”. The Mixed rate is separate and never taken from Non-Veg. Every change is in the audit log.</p>
       </div>
       <Card className="mb-6">
         <CardBody className="flex flex-wrap items-end gap-3">

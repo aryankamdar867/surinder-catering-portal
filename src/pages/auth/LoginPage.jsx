@@ -25,12 +25,12 @@ const COPY = {
     description: 'Sign in to manage your enquiries and quotations.',
   },
   admin: {
-    eyebrow: 'Owner portal',
+    eyebrow: 'Admin',
     title: 'Admin login',
-    description: 'For the Surinder Caterers team. Use the email and password of an owner account.',
+    description: 'For the Surinder Caterers team. Use the email and password of an admin account.',
   },
   sales: {
-    eyebrow: 'Sales portal',
+    eyebrow: 'Sales',
     title: 'Sales login',
     description: 'For Surinder Caterers salespersons. Use the email and password of your sales account.',
   },
@@ -128,7 +128,7 @@ export default function LoginPage({ variant = 'customer' }) {
             error={errors.password}
           />
           <div className="mt-2 text-right">
-            <Link to="/forgot-password" className="text-sm font-medium text-forest-700 hover:text-forest-900">
+            <Link to="/forgot-password" className="text-sm font-medium text-forest-700 hover:text-forest-900 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
               Forgot password?
             </Link>
           </div>
@@ -160,8 +160,8 @@ export default function LoginPage({ variant = 'customer' }) {
           </p>
           <p className="mt-3 text-center text-sm text-ink-500">
             Surinder Caterers team?{' '}
-            <Link to="/admin/login" className="font-semibold text-forest-700 hover:text-forest-900">
-              Admin login
+            <Link to="/team-login" className="font-semibold text-forest-700 hover:text-forest-900">
+              Team login
             </Link>
           </p>
         </>

@@ -38,7 +38,7 @@ export default function SalesDashboardPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Sales portal"
+        eyebrow="Sales"
         title={`Hello, ${profile.full_name?.split(' ')[0] || 'there'}`}
         description="Your assigned events and walk-in / phone enquiries."
         actions={<Button to="/sales/events/new"><Plus className="size-4" aria-hidden="true" />New event</Button>}

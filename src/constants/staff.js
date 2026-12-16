@@ -16,10 +16,10 @@ export const ACTOR_ROLES = {
 }
 
 export const AUDIT_ACTIONS = {
-  'staff.created': 'Staff account created',
+  'staff.created': 'Team account created',
   'staff.role_changed': 'Role changed',
-  'staff.activated': 'Staff account activated',
-  'staff.deactivated': 'Staff account deactivated',
+  'staff.activated': 'Team account activated',
+  'staff.deactivated': 'Team account deactivated',
   'enquiry.assigned': 'Enquiry assigned',
   'enquiry.reassigned': 'Enquiry reassigned',
   'enquiry.unassigned': 'Enquiry unassigned',
@@ -37,7 +37,7 @@ export const AUDIT_ACTIONS = {
 
 /** Filter chips on the audit page: action prefix → label. */
 export const AUDIT_FILTERS = [
-  ['staff', 'Staff'],
+  ['staff', 'Team'],
   ['enquiry', 'Assignments & status'],
   ['booking', 'Bookings'],
   ['quotation', 'Quotations'],

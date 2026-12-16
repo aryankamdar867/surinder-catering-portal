@@ -21,7 +21,7 @@ export const ADMIN_NAV = [
   { to: '/admin/packages', label: 'Packages & prices', icon: IndianRupee },
   { to: '/admin/addons', label: 'Add-ons', icon: PackagePlus },
   { to: '/admin/export', label: 'Data export', icon: FileSpreadsheet },
-  { to: '/admin/staff', label: 'Staff', icon: UsersRound },
+  { to: '/admin/staff', label: 'Team', icon: UsersRound },
   { to: '/admin/calendar', label: 'Calendar', icon: CalendarDays },
 ]
 

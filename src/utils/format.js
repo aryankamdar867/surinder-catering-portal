@@ -47,3 +47,33 @@ export function formatCurrency(value) {
   const n = Number(value)
   return Number.isFinite(n) ? currencyFormatter.format(n) : '—'
 }
+
+const wholeRupeeFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
+
+/** Customer-facing prices: whole rupees without decimals (₹550), otherwise paise (₹550.50). */
+export function formatPrice(value) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return '—'
+  return Number.isInteger(n) ? wholeRupeeFormatter.format(n) : currencyFormatter.format(n)
+}
+
+// Course allowances on packages: [singular, plural] by the course label used in the database.
+const COURSE_NOUNS = {
+  'welcome drinks': ['welcome drink', 'welcome drinks'],
+  soups: ['soup', 'soups'],
+  starters: ['starter', 'starters'],
+  'main course': ['main course', 'main courses'],
+  dal: ['dal', 'dals'],
+  rice: ['rice', 'rice dishes'],
+  breads: ['bread', 'breads'],
+  raita: ['raita', 'raitas'],
+  salads: ['salad', 'salads'],
+  desserts: ['dessert', 'desserts'],
+}
+
+/** "1 soup", "2 soups", "1 dessert", "3 main courses". Unknown labels: lower-cased, a plural "s" dropped for 1. */
+export function formatCourseCount(count, label) {
+  const key = String(label).trim().toLowerCase()
+  const [one, many] = COURSE_NOUNS[key] ?? [key.endsWith('s') ? key.slice(0, -1) : key, key]
+  return `${count} ${Number(count) === 1 ? one : many}`
+}

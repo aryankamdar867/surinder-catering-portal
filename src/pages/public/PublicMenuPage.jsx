@@ -1,58 +1,198 @@
-import { useMemo, useState } from 'react'
-import { Search, TriangleAlert } from 'lucide-react'
+import { useId, useMemo, useRef, useState } from 'react'
+import { ChevronDown, Search, SearchX, TriangleAlert, X } from 'lucide-react'
 import DietMark from '@/components/catalogue/DietMark.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import StatusScreen from '@/components/feedback/StatusScreen.jsx'
 import Button from '@/components/ui/Button.jsx'
-import Field from '@/components/ui/Field.jsx'
-import ToggleGroup from '@/components/ui/ToggleGroup.jsx'
+import { orderMenuCategories } from '@/constants/menuDisplay.js'
 import { useAsync } from '@/hooks/useAsync.js'
 import { getPublicCatalogue } from '@/services/packageService.js'
+import { cn } from '@/utils/cn.js'
+import { dietLabel } from '@/utils/diet.js'
 import { getErrorMessage } from '@/utils/errors.js'
 
-/** Public menu: browse every available dish by course. No prices (packages carry the price). */
+const DIETS = [
+  { value: 'all', label: 'All' },
+  { value: 'veg', label: 'Veg' },
+  { value: 'non_veg', label: 'Non-Veg' },
+]
+
+const matchesDiet = (d, diet) =>
+  diet === 'all' || (diet === 'veg' ? !d.dietary_labels.includes('non_vegetarian') : d.dietary_labels.includes('non_vegetarian'))
+
+const matchesTerm = (d, t) => !t || d.name.toLowerCase().includes(t) || (d.base_ingredients ?? '').toLowerCase().includes(t)
+
+/**
+ * Public menu: every available dish by course, in meal order. No prices (packages carry the
+ * price). A sticky bar holds search, the diet filter and category shortcuts. Categories are
+ * collapsible: while browsing only the first is open; a search opens every category with a match.
+ */
 export default function PublicMenuPage() {
   const { data: c, error, loading, reload } = useAsync(() => getPublicCatalogue(), [])
   const [diet, setDiet] = useState('all')
   const [term, setTerm] = useState('')
+  // Categories the visitor opened or closed: one map while browsing, one per search term.
+  const [browseOpen, setBrowseOpen] = useState({})
+  const [searchOpen, setSearchOpen] = useState({ term: '', map: {} })
+  const barRef = useRef(null)
+  const uid = useId()
+
+  const t = term.trim().toLowerCase()
+  const searching = t.length > 0
+
   const groups = useMemo(() => {
     if (!c) return []
-    const t = term.trim().toLowerCase()
-    const ok = (d) => (diet === 'all' || (diet === 'veg' ? !d.dietary_labels.includes('non_vegetarian') : d.dietary_labels.includes('non_vegetarian'))) && (!t || d.name.toLowerCase().includes(t))
-    return c.categories.map((cat) => ({ ...cat, dishes: c.dishes.filter((d) => d.category_id === cat.id && ok(d)) })).filter((g) => g.dishes.length)
-  }, [c, diet, term])
+    return orderMenuCategories(c.categories)
+      .map((cat) => ({ ...cat, dishes: c.dishes.filter((d) => d.category_id === cat.id && matchesDiet(d, diet) && matchesTerm(d, t)) }))
+      .filter((g) => g.dishes.length)
+  }, [c, diet, t])
 
   if (loading && !c) return <PageLoader label="Loading the menu…" />
   if (error && !c) return <StatusScreen icon={TriangleAlert} tone="error" title="We couldn't load the menu" message={getErrorMessage(error)} actions={<Button onClick={reload}>Try again</Button>} />
 
+  const overrides = searching ? (searchOpen.term === t ? searchOpen.map : {}) : browseOpen
+  const isOpen = (g) => overrides[g.id] ?? (searching || g.id === groups[0]?.id)
+  const setOpen = (id, open) => {
+    if (searching) setSearchOpen({ term: t, map: { ...overrides, [id]: open } })
+    else setBrowseOpen((m) => ({ ...m, [id]: open }))
+  }
+
+  function jumpTo(g) {
+    setOpen(g.id, true)
+    const el = document.getElementById(`${uid}-cat-${g.id}`)
+    if (!el) return
+    // Opening only adds content below the heading, so its position is already final.
+    const top = el.getBoundingClientRect().top + window.scrollY - (barRef.current?.offsetHeight ?? 0) - 8
+    window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    el.querySelector('button')?.focus({ preventScroll: true })
+  }
+
+  const shown = groups.reduce((n, g) => n + g.dishes.length, 0)
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6">
       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-burgundy-600">Our menu</p>
-      <h1 className="mt-2 text-4xl font-semibold text-forest-900 sm:text-5xl">{c.dishes.length} dishes to choose from</h1>
-      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end">
-        <ToggleGroup label="Show" options={[{ value: 'all', label: 'All' }, { value: 'veg', label: 'Veg' }, { value: 'non_veg', label: 'Non-Veg' }]} value={diet} onChange={setDiet} />
-        <Field label="Search dishes" className="sm:w-72" placeholder="e.g. paneer" value={term} onChange={(e) => setTerm(e.target.value)} trailing={<Search className="mr-2 size-4 text-ink-400" aria-hidden="true" />} />
-        <Button to="/enquire" className="sm:ml-auto">Plan my menu</Button>
+      <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-4xl font-semibold text-forest-900 sm:text-5xl">{c.dishes.length} dishes to choose from</h1>
+        <Button to="/enquire" className="self-start sm:self-auto">Plan my menu</Button>
       </div>
-      <div className="mt-8 space-y-8">
-        {groups.map((g) => (
-          <section key={g.id}>
-            <h2 className="font-sans text-lg font-semibold text-ink-900">{g.name} <span className="font-normal text-ink-400">({g.dishes.length})</span></h2>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {g.dishes.map((d) => (
-                <li key={d.id} className="flex items-start gap-2 rounded-xl border border-ivory-200 bg-white/80 px-3 py-2 text-sm">
-                  <DietMark labels={d.dietary_labels} className="mt-0.5" />
-                  <span>
-                    <span className="font-medium text-ink-900">{d.name}</span>
-                    {d.base_ingredients && <span className="block text-xs text-ink-400">{d.base_ingredients}</span>}
-                  </span>
+
+      <div ref={barRef} className="sticky top-0 z-20 -mx-4 mt-6 border-b border-ivory-200 bg-ivory-50/95 px-4 pb-2 pt-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-0 flex-1 basis-36">
+            <span className="sr-only">Search dishes</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+            <input
+              type="search"
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="Search dishes"
+              className="h-10 w-full rounded-full border pointer-coarse:h-12 border-ivory-300 bg-white pl-9 pr-9 text-sm text-ink-900 placeholder:text-ink-400 focus:border-forest-600 focus:outline-none focus:ring-2 focus:ring-forest-600/20 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {term && (
+              <button type="button" onClick={() => setTerm('')} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 pointer-coarse:right-0.5 pointer-coarse:size-11 place-items-center rounded-full text-ink-400 hover:bg-ivory-100 hover:text-ink-700" aria-label="Clear search">
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </label>
+          <div role="group" aria-label="Show" className="flex shrink-0 rounded-full border border-ivory-300 bg-white p-0.5">
+            {DIETS.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={diet === o.value}
+                onClick={() => setDiet(o.value)}
+                className={cn('rounded-full px-2.5 py-1.5 text-sm font-medium transition pointer-coarse:min-h-11 sm:px-3', diet === o.value ? 'bg-forest-800 text-ivory-50' : 'text-ink-700 hover:text-forest-800')}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {groups.length > 0 && (
+          <nav aria-label="Menu categories" className="-mx-4 mt-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6" data-allow-overflow>
+            <ul className="flex w-max gap-1.5 pb-1">
+              {groups.map((g) => (
+                <li key={g.id}>
+                  <button type="button" onClick={() => jumpTo(g)} className="whitespace-nowrap rounded-full border border-ivory-300 bg-white px-3 py-1 text-xs font-medium pointer-coarse:min-h-11 pointer-coarse:text-sm text-ink-700 transition hover:border-forest-600 hover:text-forest-800">
+                    {g.displayName}
+                  </button>
                 </li>
               ))}
             </ul>
-          </section>
-        ))}
-        {!groups.length && <p className="text-ink-500">No dishes match.</p>}
+          </nav>
+        )}
       </div>
+
+      <p className="sr-only" aria-live="polite">
+        {searching || diet !== 'all' ? `${shown} ${shown === 1 ? 'dish' : 'dishes'} in ${groups.length} ${groups.length === 1 ? 'category' : 'categories'}` : ''}
+      </p>
+
+      {groups.length === 0 ? (
+        <div className="mt-12 flex flex-col items-center text-center">
+          <span className="grid size-12 place-items-center rounded-2xl bg-ivory-100 text-ink-400">
+            <SearchX className="size-6" aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 font-sans text-lg font-semibold text-ink-900">
+            {searching ? `No dishes match “${term.trim()}”` : 'No dishes to show'}
+          </h2>
+          <p className="mt-1 max-w-sm text-sm text-ink-500">
+            {searching
+              ? `We searched every category${diet !== 'all' ? ` for ${diet === 'veg' ? 'veg' : 'non-veg'} dishes` : ''}. Try another word, or ask for it in your enquiry.`
+              : 'Try a different filter.'}
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {searching && <Button variant="secondary" size="sm" onClick={() => setTerm('')}>Clear search</Button>}
+            {diet !== 'all' && <Button variant="secondary" size="sm" onClick={() => setDiet('all')}>Show veg and non-veg</Button>}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-2">
+          {groups.map((g) => {
+            const open = isOpen(g)
+            const listId = `${uid}-list-${g.id}`
+            return (
+              <section key={g.id} id={`${uid}-cat-${g.id}`} className="border-b border-ivory-200">
+                <h2 className="font-sans">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(g.id, !open)}
+                    aria-expanded={open}
+                    aria-controls={listId}
+                    className="flex w-full items-center justify-between gap-3 py-4 text-left"
+                  >
+                    <span className="text-lg font-semibold text-ink-900">
+                      {g.displayName}
+                      <span className="ml-2 text-sm font-normal text-ink-400">
+                        {g.dishes.length}
+                        <span className="sr-only"> {g.dishes.length === 1 ? 'dish' : 'dishes'}</span>
+                      </span>
+                    </span>
+                    <ChevronDown className={cn('size-5 shrink-0 text-ink-400 transition', open && 'rotate-180')} aria-hidden="true" />
+                  </button>
+                </h2>
+                {open && (
+                  <ul id={listId} className="grid pb-4 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
+                    {g.dishes.map((d) => {
+                      const label = dietLabel(d.dietary_labels)
+                      return (
+                        <li key={d.id} className="flex items-start gap-2.5 border-t border-ivory-200/70 py-2.5 text-sm">
+                          {label ? <DietMark labels={d.dietary_labels} decorative className="mt-0.5" /> : <span className="size-[18px] shrink-0" aria-hidden="true" />}
+                          <span className="min-w-0">
+                            <span className="font-medium text-ink-900">{d.name}</span>
+                            {label && <span className="sr-only">, {label.toLowerCase()}</span>}
+                            {d.base_ingredients && <span className="block text-xs text-ink-400">{d.base_ingredients}</span>}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </section>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

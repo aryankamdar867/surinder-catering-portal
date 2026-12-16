@@ -17,7 +17,7 @@ function NavItem({ to, label, icon: Icon, end }) {
       end={end}
       className={({ isActive }) =>
         cn(
-          'inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition',
+          'inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition pointer-coarse:min-h-11',
           isActive ? 'bg-forest-800 text-ivory-50' : 'text-ink-500 hover:bg-ivory-100 hover:text-forest-800',
         )
       }
@@ -48,7 +48,7 @@ export default function CustomerLayout() {
               {isAdmin && (
                 <Button to="/admin" variant="secondary" size="sm" className="hidden sm:inline-flex">
                   <ShieldCheck className="size-4" aria-hidden="true" />
-                  Owner portal
+                  Admin
                 </Button>
               )}
               <span className="hidden max-w-40 truncate text-sm text-ink-500 lg:block">
@@ -64,7 +64,7 @@ export default function CustomerLayout() {
             {CUSTOMER_NAV.map((item) => (
               <NavItem key={item.to} {...item} />
             ))}
-            {isAdmin && <NavItem to="/admin" label="Owner portal" icon={ShieldCheck} />}
+            {isAdmin && <NavItem to="/admin" label="Admin" icon={ShieldCheck} />}
           </nav>
         </header>
 

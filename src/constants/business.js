@@ -1,4 +1,4 @@
-// Business details printed on quotation PDFs (api/quotation-pdf.js) and usable in the app.
+// Business details printed on quotation PDFs (api/quotation-pdf.js) and the website footer.
 //
 // ⚠ FILL THESE IN BEFORE LAUNCH. Leave a value as null until you have the real one:
 // null fields are simply left off the PDF, so nothing made-up is ever printed.
@@ -11,6 +11,8 @@ export const BUSINESS = {
   email: null,
   website: null,
   gstin: null, // 15-character GSTIN, printed as "GSTIN: …"
+  serviceArea: null, // shown in the website footer, e.g. 'Pune and Pimpri-Chinchwad'
+  fssaiLicence: null, // 14-digit FSSAI licence number, shown in the website footer
 
   // Shown in a "Payment details" box on the PDF. Leave everything null to hide the box.
   payment: {

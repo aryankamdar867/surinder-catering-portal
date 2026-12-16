@@ -41,7 +41,7 @@ export default function Modal({ open, title, subtitle, onClose, className, child
             <button
               type="button"
               onClick={onClose}
-              className="grid size-9 shrink-0 place-items-center rounded-lg text-ink-500 hover:bg-ivory-200 hover:text-ink-900"
+              className="grid size-9 shrink-0 place-items-center rounded-lg pointer-coarse:size-11 text-ink-500 hover:bg-ivory-200 hover:text-ink-900"
               aria-label="Close"
             >
               <X className="size-5" aria-hidden="true" />

@@ -8,6 +8,7 @@ import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage.jsx'
 import LoginPage from '@/pages/auth/LoginPage.jsx'
 import RegisterPage from '@/pages/auth/RegisterPage.jsx'
 import ResetPasswordPage from '@/pages/auth/ResetPasswordPage.jsx'
+import TeamLoginPage from '@/pages/auth/TeamLoginPage.jsx'
 import NotFoundPage from '@/pages/NotFoundPage.jsx'
 import HomePage from '@/pages/public/HomePage.jsx'
 
@@ -64,7 +65,7 @@ export default function App() {
             <Route path="register" element={<RegisterPage />} />
             <Route path="forgot-password" element={<ForgotPasswordPage />} />
           </Route>
-          {/* Owner sign-in: same LoginPage and Supabase auth, owner wording. */}
+          {/* Admin sign-in: same LoginPage and Supabase auth, Admin wording. */}
           <Route element={<AdminGuestOnly />}>
             <Route path="admin/login" element={<LoginPage variant="admin" />} />
           </Route>
@@ -72,6 +73,8 @@ export default function App() {
           <Route element={<SalesGuestOnly />}>
             <Route path="sales/login" element={<LoginPage variant="sales" />} />
           </Route>
+          {/* Footer "Team login": a choice between the Sales and Admin sign-in pages. */}
+          <Route path="team-login" element={<TeamLoginPage />} />
           {/* Not guest-only: the reset link signs the user in with a recovery session. */}
           <Route path="reset-password" element={<ResetPasswordPage />} />
         </Route>

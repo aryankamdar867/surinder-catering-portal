@@ -11,7 +11,7 @@ const variants = {
 }
 
 const sizes = {
-  sm: 'h-9 px-3.5 text-sm',
+  sm: 'h-9 px-3.5 text-sm pointer-coarse:h-11', // 44px tap target on touch screens
   md: 'h-11 px-5 text-sm',
   lg: 'h-12 px-7 text-base',
 }

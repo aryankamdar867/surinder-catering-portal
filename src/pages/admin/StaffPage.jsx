@@ -73,7 +73,7 @@ function AddSalesperson({ onCreated }) {
         </form>
         <Alert tone="info" className="mt-4">
           No email is sent. Share the initial password with the salesperson privately; they sign in with this email and
-          password on the Staff login page. The password isn't stored anywhere you can see it again.
+          password on the Sales login page. The password isn't stored anywhere you can see it again.
         </Alert>
       </CardBody>
     </Card>
@@ -90,7 +90,7 @@ export default function StaffPage() {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (loading && !data) return <PageLoader label="Loading staff…" />
+  if (loading && !data) return <PageLoader label="Loading team…" />
 
   async function applyChange() {
     setBusy(true)
@@ -113,7 +113,7 @@ export default function StaffPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Team" title="Staff" description="Owners and salespersons who can sign in to the portal. Every change here is recorded in the audit log." />
+      <PageHeader eyebrow="Admin" title="Team" description="Admins and salespersons who can sign in to Admin or Sales. Every change here is recorded in the audit log." />
 
       {error && <Alert tone="error" className="mb-6">{getErrorMessage(error)}</Alert>}
 
@@ -124,7 +124,7 @@ export default function StaffPage() {
           <CardHeader title="Team members" description={`${staff.length} ${staff.length === 1 ? 'account' : 'accounts'}`} />
           {staff.length === 0 ? (
             <CardBody>
-              <EmptyState icon={UsersRound} title="No staff yet" message="Add your first salesperson above." />
+              <EmptyState icon={UsersRound} title="No team members yet" message="Add your first salesperson above." />
             </CardBody>
           ) : (
             <ul className="divide-y divide-ivory-200">

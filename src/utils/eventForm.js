@@ -17,19 +17,43 @@ export const newFunction = (overrides = {}) => ({
   ...overrides,
 })
 
-/** Problems that stop submission, per function index. Mirrors the database's checks. */
-export function validateFunctions(functions, { minDate }) {
+/** A new function that copies the previous one's preference, package and date. */
+export const nextFunction = (functions) =>
+  newFunction({ food_preference: functions.at(-1)?.food_preference ?? 'veg', package_id: functions.at(-1)?.package_id ?? '', function_date: functions.at(-1)?.function_date ?? '' })
+
+// Per-function checks, split by the enquiry form's steps. Each returns { [index]: { field: message } }.
+function collect(functions, check) {
   const errors = {}
   functions.forEach((f, i) => {
+    const e = check(f)
+    if (Object.keys(e).length) errors[i] = e
+  })
+  return errors
+}
+
+/** Step 1: name, date and guests. */
+export const validateFunctionBasics = (functions, { minDate }) =>
+  collect(functions, (f) => {
     const e = {}
     if (!f.name.trim()) e.name = 'Give this function a name.'
     if (!f.function_date) e.function_date = 'Choose a date.'
     else if (f.function_date < minDate) e.function_date = 'Choose a later date.'
     const g = Number(f.guest_count)
-    if (!Number.isInteger(g) || g < 1 || g > 100000) e.guest_count = 'Enter the number of guests.'
-    if (!f.package_id) e.package_id = 'Choose a package.'
-    if (Object.keys(e).length) errors[i] = e
+    if (f.guest_count === '' || f.guest_count === null) e.guest_count = 'Enter the number of guests.'
+    else if (!Number.isInteger(g) || g < 1) e.guest_count = 'Enter a whole number of guests.'
+    else if (g > 100000) e.guest_count = 'Enter at most 100,000 guests.'
+    return e
   })
+
+/** Step 2: a package for every function. */
+export const validateFunctionPackages = (functions) => collect(functions, (f) => (f.package_id ? {} : { package_id: 'Choose a package for this function.' }))
+
+/** Problems that stop submission, per function index. Mirrors the database's checks. */
+export function validateFunctions(functions, { minDate }) {
+  const basics = validateFunctionBasics(functions, { minDate })
+  const packages = validateFunctionPackages(functions)
+  const errors = {}
+  for (const i of new Set([...Object.keys(basics), ...Object.keys(packages)])) errors[i] = { ...basics[i], ...packages[i] }
   return errors
 }
 
