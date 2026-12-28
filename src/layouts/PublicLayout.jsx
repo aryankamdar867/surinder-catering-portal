@@ -14,13 +14,13 @@ const SITE_NAV = [
 ]
 
 const navClass = ({ isActive }) =>
-  cn('inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-sm font-medium transition pointer-coarse:min-h-11', isActive ? 'bg-forest-800 text-ivory-50' : 'text-ink-700 hover:bg-ivory-100 hover:text-forest-800')
+  cn('inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-sm font-medium transition pointer-coarse:min-h-11', isActive ? 'bg-maroon-800 text-ivory-50 shadow-sm' : 'text-ink-700 hover:bg-maroon-50 hover:text-maroon-800')
 
-const footerLinkClass = 'inline-flex items-center gap-2 py-1.5 text-ivory-200/80 transition hover:text-ivory-50 pointer-coarse:min-h-11'
+const footerLinkClass = 'inline-flex items-center gap-2 py-1.5 text-ivory-200/85 transition hover:text-gold-300 pointer-coarse:min-h-11'
 const phones = (BUSINESS.phone ?? '').split(',').map((p) => p.trim()).filter(Boolean)
 
 const menuLinkClass = ({ isActive }) =>
-  cn('block rounded-xl px-4 py-3 text-base font-medium transition', isActive ? 'bg-forest-800 text-ivory-50' : 'text-ink-700 hover:bg-ivory-100 hover:text-forest-800')
+  cn('block rounded-xl px-4 py-3 text-base font-medium transition', isActive ? 'bg-maroon-800 text-ivory-50' : 'text-ink-700 hover:bg-maroon-50 hover:text-maroon-800')
 
 /** Where the account link goes: a signed-in team member's area, the customer account, or the customer login. */
 function useAccountLink() {
@@ -46,7 +46,7 @@ export default function PublicLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="relative z-30 border-b border-ivory-200/80 bg-ivory-50/90 backdrop-blur">
+      <header className="relative z-30 border-b border-ivory-200 bg-ivory-50/95 shadow-[0_1px_0_rgb(197_164_109/0.25)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:h-18 sm:px-6">
           <Logo compact className="min-w-0" />
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -60,7 +60,7 @@ export default function PublicLayout() {
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
-              className="grid size-9 place-items-center rounded-xl text-forest-900 hover:bg-ivory-100 pointer-coarse:size-11 md:hidden"
+              className="grid size-9 place-items-center rounded-xl text-maroon-800 hover:bg-maroon-50 pointer-coarse:size-11 md:hidden"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
               aria-controls="site-mobile-menu"
@@ -81,15 +81,15 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="bg-forest-900 text-ivory-100">
+      <footer className="border-t-2 border-gold-500/60 bg-maroon-800 text-ivory-100">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.2fr_1fr_1fr]">
           <div>
             <Logo light />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ivory-200/80">Catering for weddings, celebrations and corporate events.</p>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ivory-200/85">Catering for weddings, celebrations and corporate events.</p>
           </div>
           <div>
             <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-gold-300">Contact</h2>
-            <ul className="mt-3 space-y-1 text-sm text-ivory-200/80">
+            <ul className="mt-3 space-y-1 text-sm text-ivory-200/85">
               {phones.map((p) => (
                 <li key={p}>
                   <a href={`tel:${p.replace(/[^\d+]/g, '')}`} className={footerLinkClass}>
@@ -126,8 +126,8 @@ export default function PublicLayout() {
             </nav>
           </div>
         </div>
-        <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-xs text-ivory-200/80 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="border-t border-gold-500/20">
+          <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-xs text-ivory-200/85 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p>
               © {new Date().getFullYear()} Surinder Caterers. All rights reserved.
               {BUSINESS.fssaiLicence && <span className="block sm:inline"><span className="hidden sm:inline"> · </span>FSSAI Lic. No. {BUSINESS.fssaiLicence}</span>}

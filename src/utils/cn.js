@@ -4,10 +4,10 @@ import { extendTailwindMerge } from 'tailwind-merge'
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      color: ['ivory', 'forest', 'burgundy', 'gold', 'ink'].flatMap((c) =>
+      color: ['ivory', 'maroon', 'gold', 'danger', 'success', 'ink'].flatMap((c) =>
         ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'].map((s) => `${c}-${s}`),
       ),
-      shadow: ['card'],
+      shadow: ['card', 'card-hover'],
       font: ['display'],
     },
   },

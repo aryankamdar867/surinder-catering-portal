@@ -58,7 +58,7 @@ export default function EnquiriesPage() {
             <li key={enq.id}>
               <Link
                 to={`/account/enquiries/${enq.id}`}
-                className="group flex items-center gap-4 rounded-2xl border border-ivory-200 bg-white/80 p-5 shadow-card transition hover:border-forest-600"
+                className="group flex items-center gap-4 rounded-2xl border border-ivory-200 bg-ivory-50 p-5 shadow-card transition hover:border-maroon-600/50 hover:shadow-card-hover"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -87,11 +87,11 @@ export default function EnquiriesPage() {
                   {Number(enq.estimated_menu_total) > 0 && (
                     <>
                       <p className="text-xs text-ink-400">Menu estimate</p>
-                      <p className="font-semibold text-forest-800">{formatCurrency(enq.estimated_menu_total)}</p>
+                      <p className="font-semibold text-maroon-800">{formatCurrency(enq.estimated_menu_total)}</p>
                     </>
                   )}
                 </div>
-                <ChevronRight className="size-5 shrink-0 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-forest-700" aria-hidden="true" />
+                <ChevronRight className="size-5 shrink-0 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-maroon-700" aria-hidden="true" />
               </Link>
             </li>
           ))}

@@ -143,7 +143,7 @@ export default function AdminEnquiriesPage() {
                   <li key={enq.id}>
                     <Link
                       to={`/admin/enquiries/${enq.id}`}
-                      className="group flex items-center gap-4 rounded-2xl border border-ivory-200 bg-white/80 p-4 shadow-card transition hover:border-forest-600 sm:p-5"
+                      className="group flex items-center gap-4 rounded-2xl border border-ivory-200 bg-ivory-50 p-4 shadow-card transition hover:border-maroon-600/50 hover:shadow-card-hover sm:p-5"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -182,7 +182,7 @@ export default function AdminEnquiriesPage() {
                         </div>
                       </div>
                       <ChevronRight
-                        className="size-5 shrink-0 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-forest-700"
+                        className="size-5 shrink-0 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-maroon-700"
                         aria-hidden="true"
                       />
                     </Link>

@@ -2,10 +2,10 @@ import { AlertCircle, CheckCircle2, Info, TriangleAlert } from 'lucide-react'
 import { cn } from '@/utils/cn.js'
 
 const tones = {
-  info: { icon: Info, className: 'border-forest-100 bg-forest-50 text-forest-800' },
-  success: { icon: CheckCircle2, className: 'border-forest-100 bg-forest-50 text-forest-800' },
-  warning: { icon: TriangleAlert, className: 'border-gold-300 bg-gold-300/20 text-ink-700' },
-  error: { icon: AlertCircle, className: 'border-burgundy-500/20 bg-burgundy-50 text-burgundy-700' },
+  info: { icon: Info, className: 'border-maroon-100 bg-maroon-50 text-maroon-800' },
+  success: { icon: CheckCircle2, className: 'border-success-100 bg-success-50 text-success-700' },
+  warning: { icon: TriangleAlert, className: 'border-gold-300 bg-gold-50 text-ink-700' },
+  error: { icon: AlertCircle, className: 'border-danger-500/20 bg-danger-50 text-danger-700' },
 }
 
 export default function Alert({ tone = 'info', title, children, className }) {

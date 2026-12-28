@@ -76,7 +76,7 @@ export default function MenuPage() {
         />
       ) : (
         <>
-          <div className="mb-8 space-y-4 rounded-2xl border border-ivory-200 bg-white/70 p-4 sm:p-5">
+          <div className="mb-8 space-y-4 rounded-2xl border border-ivory-200 bg-ivory-50 p-4 sm:p-5">
             <Field
               label="Search the menu"
               name="q"
@@ -99,7 +99,7 @@ export default function MenuPage() {
                 <a
                   key={category.id}
                   href={`#cat-${category.id}`}
-                  className="shrink-0 rounded-full bg-ivory-100 px-3.5 py-1.5 text-sm font-medium text-forest-800 hover:bg-ivory-200"
+                  className="shrink-0 rounded-full bg-ivory-100 px-3.5 py-1.5 text-sm font-medium text-maroon-800 hover:bg-ivory-200"
                 >
                   {category.name} <span className="text-ink-400">{dishes.length}</span>
                 </a>
@@ -124,7 +124,7 @@ export default function MenuPage() {
             <div className="space-y-12">
               {sections.map(({ category, dishes }) => (
                 <section key={category.id} id={`cat-${category.id}`} aria-labelledby={`cat-${category.id}-title`} className="scroll-mt-28">
-                  <h2 id={`cat-${category.id}-title`} className="text-3xl font-semibold text-forest-900">
+                  <h2 id={`cat-${category.id}-title`} className="text-3xl font-semibold text-maroon-800">
                     {category.name}
                   </h2>
                   {category.description && <p className="mt-1 text-sm text-ink-500">{category.description}</p>}

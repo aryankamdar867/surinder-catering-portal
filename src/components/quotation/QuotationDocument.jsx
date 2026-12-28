@@ -20,7 +20,7 @@ function TotalRow({ label, value, strong, muted }) {
   return (
     <div className={strong ? 'flex justify-between border-t border-ivory-200 pt-3 text-base' : 'flex justify-between'}>
       <dt className={strong ? 'font-semibold text-ink-900' : muted ? 'text-ink-400' : 'text-ink-500'}>{label}</dt>
-      <dd className={strong ? 'text-lg font-semibold text-forest-800' : 'font-medium text-ink-900'}>{value}</dd>
+      <dd className={strong ? 'text-lg font-semibold text-maroon-800' : 'font-medium text-ink-900'}>{value}</dd>
     </div>
   )
 }

@@ -37,7 +37,7 @@ export default function ApprovalsPage() {
             const v = q?.versions?.find((x) => x.status === 'draft') ?? q?.versions?.find((x) => x.status === 'sent')
             return (
               <li key={e.id}>
-                <Link to={q && ['pending', 'pricing', 'changes', 'rejected', 'draft'].includes(queue) ? `/admin/quotations/${q.id}` : `/admin/enquiries/${e.id}`} className="block rounded-2xl border border-ivory-200 bg-white/80 p-4 shadow-card hover:border-forest-600">
+                <Link to={q && ['pending', 'pricing', 'changes', 'rejected', 'draft'].includes(queue) ? `/admin/quotations/${q.id}` : `/admin/enquiries/${e.id}`} className="block rounded-2xl border border-ivory-200 bg-ivory-50 p-4 shadow-card transition hover:border-maroon-600/50 hover:shadow-card-hover">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-ink-900">{e.contact_name}</span>
                     <span className="text-ink-700">· {eventTitle(e.event)}</span>

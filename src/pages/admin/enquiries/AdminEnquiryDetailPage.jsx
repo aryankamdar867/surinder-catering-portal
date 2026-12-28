@@ -198,18 +198,18 @@ export default function AdminEnquiryDetailPage() {
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <EnquiryStatusBadge status={enquiry.status} />
-        <a href={`tel:${enquiry.contact_phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:underline">
+        <a href={`tel:${enquiry.contact_phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline">
           <Phone className="size-4" aria-hidden="true" />
           {enquiry.contact_phone}
         </a>
         {enquiry.contact_email && (
-          <a href={`mailto:${enquiry.contact_email}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:underline">
+          <a href={`mailto:${enquiry.contact_email}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline">
             <Mail className="size-4" aria-hidden="true" />
             {enquiry.contact_email}
           </a>
         )}
         <Badge>{EVENT_SOURCES[enquiry.source] ?? enquiry.source}</Badge>
-        {enquiry.status === 'confirmed' && <Badge tone="forest">Final</Badge>}
+        {enquiry.status === 'confirmed' && <Badge tone="success">Final</Badge>}
         {['submitted', 'under_review', 'quoted'].includes(enquiry.status) && (
           <Button to={`/admin/enquiries/${enquiry.id}/edit`} variant="ghost" size="sm">Edit event</Button>
         )}
@@ -268,7 +268,7 @@ export default function AdminEnquiryDetailPage() {
                     </ul>
                     <p className="mt-2 flex justify-between border-t border-ivory-200 pt-3 text-sm">
                       <span className="font-medium text-ink-700">Customer's estimate</span>
-                      <span className="font-semibold text-forest-800">{formatCurrency(enquiry.estimated_menu_total)}</span>
+                      <span className="font-semibold text-maroon-800">{formatCurrency(enquiry.estimated_menu_total)}</span>
                     </p>
                   </>
                 )}
@@ -324,11 +324,11 @@ export default function AdminEnquiryDetailPage() {
                       <span
                         className={cn(
                           'absolute -left-[1.6rem] top-1 size-2.5 rounded-full ring-4 ring-white',
-                          latest ? 'bg-forest-600' : 'bg-ivory-300',
+                          latest ? 'bg-maroon-600' : 'bg-ivory-300',
                         )}
                         aria-hidden="true"
                       />
-                      <p className={cn('text-sm font-semibold', latest ? 'text-forest-800' : 'text-ink-700')}>
+                      <p className={cn('text-sm font-semibold', latest ? 'text-maroon-800' : 'text-ink-700')}>
                         {ENQUIRY_STATUS[h.to_status]?.label ?? h.to_status}
                       </p>
                       <p className="text-xs text-ink-400">

@@ -17,18 +17,18 @@ export default function EnquiryProgress({ steps, current, onGoTo }) {
           const active = i === current
           const inner = (
             <>
-              <span className={cn('h-1.5 rounded-full', done || active ? 'bg-forest-700' : 'bg-ivory-200')} aria-hidden="true" />
+              <span className={cn('h-1.5 rounded-full', done || active ? 'bg-maroon-700' : 'bg-ivory-200')} aria-hidden="true" />
               <span className="mt-2 hidden items-center gap-2 text-sm sm:flex">
                 <span
                   className={cn(
                     'grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold',
-                    done ? 'bg-forest-700 text-ivory-50' : active ? 'border-2 border-forest-700 text-forest-800' : 'border border-ivory-300 text-ink-400',
+                    done ? 'bg-maroon-700 text-ivory-50' : active ? 'border-2 border-maroon-700 text-maroon-800' : 'border border-ivory-300 text-ink-400',
                   )}
                   aria-hidden="true"
                 >
                   {done ? <Check className="size-3.5" /> : i + 1}
                 </span>
-                <span className={cn('truncate', active ? 'font-semibold text-ink-900' : done ? 'font-medium text-forest-800' : 'text-ink-400')}>{title}</span>
+                <span className={cn('truncate', active ? 'font-semibold text-ink-900' : done ? 'font-medium text-maroon-800' : 'text-ink-400')}>{title}</span>
               </span>
               <span className="sr-only">
                 {`Step ${i + 1}: ${title}`}

@@ -71,9 +71,12 @@ export default function PublicMenuPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-burgundy-600">Our menu</p>
+      <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-gold-600">
+        <span className="h-px w-6 bg-gold-500" aria-hidden="true" />
+        Our menu
+      </p>
       <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <h1 className="text-4xl font-semibold text-forest-900 sm:text-5xl">{c.dishes.length} dishes to choose from</h1>
+        <h1 className="text-4xl font-semibold text-maroon-800 sm:text-5xl">{c.dishes.length} dishes to choose from</h1>
         <Button to="/enquire" className="self-start sm:self-auto">Plan my menu</Button>
       </div>
 
@@ -87,7 +90,7 @@ export default function PublicMenuPage() {
               value={term}
               onChange={(e) => setTerm(e.target.value)}
               placeholder="Search dishes"
-              className="h-10 w-full rounded-full border pointer-coarse:h-12 border-ivory-300 bg-white pl-9 pr-9 text-sm text-ink-900 placeholder:text-ink-400 focus:border-forest-600 focus:outline-none focus:ring-2 focus:ring-forest-600/20 [&::-webkit-search-cancel-button]:hidden"
+              className="h-10 w-full rounded-full border pointer-coarse:h-12 border-ivory-300 bg-ivory-50 pl-9 pr-9 text-sm text-ink-900 placeholder:text-ink-400 focus:border-maroon-600 focus:outline-none focus:ring-2 focus:ring-maroon-600/20 [&::-webkit-search-cancel-button]:hidden"
             />
             {term && (
               <button type="button" onClick={() => setTerm('')} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 pointer-coarse:right-0.5 pointer-coarse:size-11 place-items-center rounded-full text-ink-400 hover:bg-ivory-100 hover:text-ink-700" aria-label="Clear search">
@@ -95,14 +98,14 @@ export default function PublicMenuPage() {
               </button>
             )}
           </label>
-          <div role="group" aria-label="Show" className="flex shrink-0 rounded-full border border-ivory-300 bg-white p-0.5">
+          <div role="group" aria-label="Show" className="flex shrink-0 rounded-full border border-ivory-300 bg-ivory-50 p-0.5">
             {DIETS.map((o) => (
               <button
                 key={o.value}
                 type="button"
                 aria-pressed={diet === o.value}
                 onClick={() => setDiet(o.value)}
-                className={cn('rounded-full px-2.5 py-1.5 text-sm font-medium transition pointer-coarse:min-h-11 sm:px-3', diet === o.value ? 'bg-forest-800 text-ivory-50' : 'text-ink-700 hover:text-forest-800')}
+                className={cn('rounded-full px-2.5 py-1.5 text-sm font-medium transition pointer-coarse:min-h-11 sm:px-3', diet === o.value ? 'bg-maroon-800 text-ivory-50' : 'text-ink-700 hover:text-maroon-800')}
               >
                 {o.label}
               </button>
@@ -114,7 +117,7 @@ export default function PublicMenuPage() {
             <ul className="flex w-max gap-1.5 pb-1">
               {groups.map((g) => (
                 <li key={g.id}>
-                  <button type="button" onClick={() => jumpTo(g)} className="whitespace-nowrap rounded-full border border-ivory-300 bg-white px-3 py-1 text-xs font-medium pointer-coarse:min-h-11 pointer-coarse:text-sm text-ink-700 transition hover:border-forest-600 hover:text-forest-800">
+                  <button type="button" onClick={() => jumpTo(g)} className="whitespace-nowrap rounded-full border border-ivory-300 bg-ivory-50 px-3 py-1 text-xs font-medium pointer-coarse:min-h-11 pointer-coarse:text-sm text-ink-700 transition hover:border-maroon-600 hover:text-maroon-800">
                     {g.displayName}
                   </button>
                 </li>

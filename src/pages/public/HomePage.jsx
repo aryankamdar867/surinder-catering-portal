@@ -35,11 +35,11 @@ function HeroImage() {
     return <img src={HERO_IMAGE.src} alt={HERO_IMAGE.alt} className="aspect-[4/3] w-full rounded-3xl object-cover shadow-card lg:aspect-[4/5]" />
   }
   return (
-    <div aria-hidden="true" className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-3xl bg-forest-800 shadow-card lg:aspect-[4/5]">
+    <div aria-hidden="true" className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-3xl bg-maroon-800 shadow-card ring-1 ring-gold-500/40 lg:aspect-[4/5]">
       <div className="absolute inset-0 opacity-[0.12] [background-image:radial-gradient(var(--color-gold-300)_1px,transparent_1px)] [background-size:20px_20px]" />
-      <div className="absolute -bottom-24 -right-16 size-80 rounded-full bg-gold-500/25 blur-3xl" />
-      <div className="absolute -left-20 -top-20 size-72 rounded-full bg-burgundy-600/30 blur-3xl" />
-      <span className="relative grid size-28 place-items-center rounded-full border border-gold-300/40 text-gold-300">
+      <div className="absolute -bottom-24 -right-16 size-80 rounded-full bg-gold-500/15 blur-3xl" />
+      <div className="absolute inset-4 rounded-[1.25rem] border border-gold-500/25" />
+      <span className="relative grid size-28 place-items-center rounded-full border border-gold-500/50 text-gold-300">
         <UtensilsCrossed className="size-12" strokeWidth={1.25} />
       </span>
     </div>
@@ -69,8 +69,11 @@ function Testimonials() {
   if (TESTIMONIALS.length === 0) return null
   return (
     <section aria-labelledby="testimonials-h" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-burgundy-600">Kind words</p>
-      <h2 id="testimonials-h" className="mt-2 text-4xl font-semibold text-forest-900">What our customers say</h2>
+      <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-gold-600">
+        <span className="h-px w-6 bg-gold-500" aria-hidden="true" />
+        Kind words
+      </p>
+      <h2 id="testimonials-h" className="mt-2 text-4xl font-semibold text-maroon-800">What our customers say</h2>
       <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {TESTIMONIALS.map((t) => (
           <Card as="figure" key={`${t.name}-${t.quote.slice(0, 20)}`}>
@@ -93,11 +96,14 @@ export default function HomePage() {
   return (
     <>
       <section className="relative overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-40 right-[-10%] size-[36rem] rounded-full bg-gold-300/30 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -top-40 right-[-10%] size-[36rem] rounded-full bg-gold-300/20 blur-3xl" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-12">
           <div className="animate-fade-up">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-burgundy-600">Catering for celebrations</p>
-            <h1 className="mt-5 max-w-3xl text-5xl font-semibold leading-[1.05] text-forest-900 sm:text-7xl lg:text-6xl xl:text-7xl">
+            <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.28em] text-gold-600">
+              <span className="h-px w-8 bg-gold-500" aria-hidden="true" />
+              Catering for celebrations
+            </p>
+            <h1 className="mt-5 max-w-3xl text-5xl font-semibold leading-[1.05] text-maroon-800 sm:text-7xl lg:text-6xl xl:text-7xl">
               Food your guests will remember.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-500">
@@ -109,15 +115,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-t border-ivory-200 bg-ivory-100/60">
+      <section className="border-t border-ivory-200 bg-ivory-200/40">
         <div className="mx-auto grid max-w-6xl gap-5 px-4 py-16 sm:px-6 md:grid-cols-3">
           {pillars.map(({ icon: Icon, title, text }) => (
             <Card as="article" key={title}>
               <CardBody>
-                <span className="grid size-11 place-items-center rounded-xl bg-forest-50 text-forest-700">
+                <span className="grid size-11 place-items-center rounded-xl bg-gold-50 text-gold-600 ring-1 ring-gold-300">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <h2 className="mt-5 text-2xl font-semibold text-forest-900">{title}</h2>
+                <h2 className="mt-5 text-2xl font-semibold text-maroon-800">{title}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-ink-500">{text}</p>
               </CardBody>
             </Card>

@@ -12,7 +12,7 @@ import { todayInIndia } from '@/utils/dates.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency, formatDate } from '@/utils/format.js'
 
-const selectClass = 'block w-full rounded-xl border border-ivory-300 bg-white px-4 py-3 text-sm focus:border-forest-600 focus:outline-none focus:ring-4 focus:ring-forest-600/10'
+const selectClass = 'block w-full rounded-xl border border-ivory-300 bg-ivory-50 px-4 py-3 text-sm focus:border-maroon-600 focus:outline-none focus:ring-4 focus:ring-maroon-600/10'
 
 /**
  * Advance payments of one event. Admins record and void (never edit or delete); assigned
@@ -65,14 +65,14 @@ export default function PaymentsCard({ enquiryId, canRecord }) {
     <Card>
       <CardHeader title="Advance payments" action={canRecord && s?.quotation_id && !open && <Button size="sm" onClick={() => setOpen(true)}>Record payment</Button>} />
       <CardBody className="space-y-4 text-sm">
-        {error && <p className="text-burgundy-700">{getErrorMessage(error)}</p>}
+        {error && <p className="text-danger-700">{getErrorMessage(error)}</p>}
         {!s?.quotation_id ? (
           <p className="text-ink-500">Payments can be recorded once an approved quotation has been sent.</p>
         ) : (
           <dl className="grid grid-cols-3 gap-2 rounded-xl bg-ivory-100 p-3 text-center">
             <div><dt className="text-xs text-ink-400">Quotation total</dt><dd className="font-semibold">{formatCurrency(s.quotation_total)}</dd></div>
-            <div><dt className="text-xs text-ink-400">Paid</dt><dd className="font-semibold text-forest-700">{formatCurrency(s.paid_amount)}</dd></div>
-            <div><dt className="text-xs text-ink-400">Outstanding</dt><dd className="font-semibold text-burgundy-700">{formatCurrency(s.balance_amount)}</dd></div>
+            <div><dt className="text-xs text-ink-400">Paid</dt><dd className="font-semibold text-maroon-700">{formatCurrency(s.paid_amount)}</dd></div>
+            <div><dt className="text-xs text-ink-400">Outstanding</dt><dd className="font-semibold text-danger-700">{formatCurrency(s.balance_amount)}</dd></div>
           </dl>
         )}
         {open && (
@@ -99,7 +99,7 @@ export default function PaymentsCard({ enquiryId, canRecord }) {
               <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                 <span className={p.voided_at ? 'text-ink-400 line-through' : 'font-semibold text-ink-900'}>{formatCurrency(p.amount)}</span>
                 <span className="text-ink-500">{formatDate(p.paid_on)} · {PAYMENT_METHODS[p.method]}{p.reference ? ` · ${p.reference}` : ''}</span>
-                {p.voided_at && <Badge tone="burgundy" title={p.void_reason}>Void</Badge>}
+                {p.voided_at && <Badge tone="danger" title={p.void_reason}>Void</Badge>}
                 <span className="basis-full text-xs text-ink-400">Recorded by {p.recorder?.full_name ?? 'admin'}{p.notes ? ` · ${p.notes}` : ''}{p.voided_at ? ` · voided: ${p.void_reason}` : ''}</span>
                 {canRecord && !p.voided_at && <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setVoiding(p)}>Void</Button>}
               </li>

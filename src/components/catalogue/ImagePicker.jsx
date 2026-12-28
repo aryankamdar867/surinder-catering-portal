@@ -56,7 +56,7 @@ export default function ImagePicker({ file, existingPath, removed, onSelect, onR
         </div>
       </div>
       {error ? (
-        <p className="text-xs font-medium text-burgundy-600">{error}</p>
+        <p className="text-xs font-medium text-danger-600">{error}</p>
       ) : (
         <p id={`${id}-hint`} className="text-xs text-ink-400">
           JPG, PNG, WebP or AVIF, up to 5 MB. A 4:3 landscape photo looks best.

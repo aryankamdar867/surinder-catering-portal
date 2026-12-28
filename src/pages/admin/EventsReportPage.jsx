@@ -33,7 +33,7 @@ async function load() {
   return { events: events.map((e) => ({ ...e, pay: pay[e.id] })).sort((a, b) => (b.event?.event_date ?? '').localeCompare(a.event?.event_date ?? '')), staff }
 }
 
-const selectClass = 'block w-full rounded-xl border border-ivory-300 bg-white px-3 py-2.5 text-sm'
+const selectClass = 'block w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 py-2.5 text-sm'
 
 /** All events and functions with filters (event date, status, salesperson, package, source, search) and an Excel export. */
 export default function EventsReportPage() {
@@ -101,23 +101,23 @@ export default function EventsReportPage() {
         ))}
         <Field label="Search" value={f.q} onChange={set('q')} placeholder="Name, phone, ref" />
       </div>
-      <p className="mb-3 text-sm text-ink-500">{rows.length} events · quoted {formatCurrency(totals.quoted)} · paid {formatCurrency(totals.paid)} · outstanding <span className="font-semibold text-burgundy-700">{formatCurrency(totals.balance)}</span></p>
+      <p className="mb-3 text-sm text-ink-500">{rows.length} events · quoted {formatCurrency(totals.quoted)} · paid {formatCurrency(totals.paid)} · outstanding <span className="font-semibold text-danger-700">{formatCurrency(totals.balance)}</span></p>
       <Card className="overflow-x-auto" data-allow-overflow>
         <table className="w-full min-w-[56rem] text-sm">
-          <thead><tr className="border-b border-ivory-300 text-left text-xs uppercase tracking-wide text-ink-400">
-            {['Event', 'Customer', 'Date', 'Functions', 'Status', 'Salesperson', 'Total', 'Outstanding'].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}
+          <thead><tr className="border-b border-ivory-200 bg-ivory-100/70 text-left text-xs uppercase tracking-wide text-ink-500">
+            {['Event', 'Customer', 'Date', 'Functions', 'Status', 'Salesperson', 'Total', 'Outstanding'].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}
           </tr></thead>
           <tbody>
             {rows.map((e) => (
-              <tr key={e.id} className="border-b border-ivory-100">
-                <td className="px-3 py-2"><Link className="font-medium text-forest-700 hover:underline" to={`/admin/enquiries/${e.id}`}>{e.enquiry_number}</Link><span className="block text-xs text-ink-400">{EVENT_SOURCES[e.source]}</span></td>
-                <td className="px-3 py-2">{e.contact_name}<span className="block text-xs text-ink-400">{eventTitle(e.event)}</span></td>
-                <td className="px-3 py-2">{formatEventDate(e.event?.event_date)}</td>
-                <td className="px-3 py-2">{e.functions.map((x) => x.name).join(', ')}</td>
-                <td className="px-3 py-2">{e.status === 'confirmed' ? <Badge tone="forest">Final</Badge> : <Badge tone={ENQUIRY_STATUS[e.status]?.tone}>{ENQUIRY_STATUS[e.status]?.label}</Badge>}</td>
-                <td className="px-3 py-2">{e.assignee?.full_name ?? '—'}</td>
-                <td className="px-3 py-2 text-right">{e.pay?.quotation_total ? formatCurrency(e.pay.quotation_total) : '—'}</td>
-                <td className="px-3 py-2 text-right">{e.pay?.quotation_total ? formatCurrency(e.pay.balance_amount) : '—'}</td>
+              <tr key={e.id} className="border-b border-ivory-200 transition-colors last:border-0 hover:bg-maroon-50/50">
+                <td className="px-4 py-3"><Link className="font-medium text-maroon-700 hover:underline" to={`/admin/enquiries/${e.id}`}>{e.enquiry_number}</Link><span className="block text-xs text-ink-400">{EVENT_SOURCES[e.source]}</span></td>
+                <td className="px-4 py-3">{e.contact_name}<span className="block text-xs text-ink-400">{eventTitle(e.event)}</span></td>
+                <td className="px-4 py-3">{formatEventDate(e.event?.event_date)}</td>
+                <td className="px-4 py-3">{e.functions.map((x) => x.name).join(', ')}</td>
+                <td className="px-4 py-3">{e.status === 'confirmed' ? <Badge tone="success">Final</Badge> : <Badge tone={ENQUIRY_STATUS[e.status]?.tone}>{ENQUIRY_STATUS[e.status]?.label}</Badge>}</td>
+                <td className="px-4 py-3">{e.assignee?.full_name ?? '—'}</td>
+                <td className="px-4 py-3 text-right">{e.pay?.quotation_total ? formatCurrency(e.pay.quotation_total) : '—'}</td>
+                <td className="px-4 py-3 text-right">{e.pay?.quotation_total ? formatCurrency(e.pay.balance_amount) : '—'}</td>
               </tr>
             ))}
           </tbody>

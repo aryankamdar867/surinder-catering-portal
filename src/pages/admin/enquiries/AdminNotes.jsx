@@ -113,7 +113,7 @@ export default function AdminNotes({ enquiryId, notes, onChange }) {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2 text-burgundy-600 hover:bg-burgundy-50"
+                          className="h-7 px-2 text-danger-600 hover:bg-danger-50"
                           onClick={() => setToDelete(note)}
                           aria-label="Delete note"
                         >

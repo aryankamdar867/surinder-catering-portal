@@ -126,9 +126,9 @@ export default function PackageQuotationEditor({ quotation, draft, onChanged, on
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-ink-900">{x.name}</span>
                   <Badge>{formatEventDate(x.function_date)}</Badge>
-                  <Badge tone="forest">{x.guest_count} guests (billable {x.billable_guests})</Badge>
+                  <Badge tone="maroon">{x.guest_count} guests (billable {x.billable_guests})</Badge>
                   <Badge tone="gold">{x.package_name} · {FOOD_PREFERENCES[x.food_preference]?.short}</Badge>
-                  {x.pricing_pending && <Badge tone="burgundy">Pending pricing</Badge>}
+                  {x.pricing_pending && <Badge tone="danger">Pending pricing</Badge>}
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-4">
                   <Field label="Rate per guest (₹)" type="number" min="0" step="0.01" inputMode="decimal" value={ff.rate_override} onChange={(e) => setFn(x.id, { rate_override: e.target.value })} placeholder={x.catalogue_rate === null ? 'Not set' : String(Number(x.catalogue_rate))} hint={x.catalogue_rate === null ? 'No package rate: set one' : `Package rate ${formatCurrency(x.catalogue_rate)}; blank keeps it`} />

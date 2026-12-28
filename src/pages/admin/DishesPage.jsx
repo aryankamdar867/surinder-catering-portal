@@ -206,7 +206,7 @@ export default function DishesPage() {
                           <DietMark labels={dish.dietary_labels} />
                           <Link
                             to={`/admin/dishes/${dish.id}`}
-                            className="truncate font-semibold text-ink-900 hover:text-forest-700"
+                            className="truncate font-semibold text-ink-900 hover:text-maroon-700"
                           >
                             {dish.name}
                           </Link>
@@ -249,7 +249,7 @@ export default function DishesPage() {
                           size="sm"
                           onClick={() => setToDelete(dish)}
                           aria-label={`Delete ${dish.name}`}
-                          className="text-burgundy-600 hover:bg-burgundy-50"
+                          className="text-danger-600 hover:bg-danger-50"
                         >
                           <Trash2 className="size-4" aria-hidden="true" />
                         </Button>

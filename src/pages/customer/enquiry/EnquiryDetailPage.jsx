@@ -111,11 +111,11 @@ export default function EnquiryDetailPage() {
                 key={q.id}
                 to={`/account/quotations/${q.id}`}
                 className={cn(
-                  'group flex items-center gap-4 rounded-2xl border p-5 shadow-card transition hover:border-forest-600',
-                  status === 'sent' ? 'border-gold-300 bg-gold-300/10' : 'border-ivory-200 bg-white/80',
+                  'group flex items-center gap-4 rounded-2xl border p-5 shadow-card transition hover:border-maroon-600/50 hover:shadow-card-hover',
+                  status === 'sent' ? 'border-gold-300 bg-gold-300/10' : 'border-ivory-200 bg-ivory-50',
                 )}
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-maroon-50 text-maroon-700">
                   <FileText className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -132,7 +132,7 @@ export default function EnquiryDetailPage() {
                     </span>
                   )}
                 </span>
-                <ChevronRight className="size-5 shrink-0 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-forest-700" aria-hidden="true" />
+                <ChevronRight className="size-5 shrink-0 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-maroon-700" aria-hidden="true" />
               </Link>
             )
           })}
@@ -188,7 +188,7 @@ export default function EnquiryDetailPage() {
                   </ul>
                   <p className="mt-2 flex justify-between border-t border-ivory-200 pt-4 text-sm">
                     <span className="font-medium text-ink-700">Estimated menu total</span>
-                    <span className="text-lg font-semibold text-forest-800">{formatCurrency(enquiry.estimated_menu_total)}</span>
+                    <span className="text-lg font-semibold text-maroon-800">{formatCurrency(enquiry.estimated_menu_total)}</span>
                   </p>
                   {enquiry.menu.some((m) => m.unit_price === null) && (
                     <p className="mt-1 text-xs text-ink-500">Dishes priced on request aren't included in this estimate.</p>
@@ -230,11 +230,11 @@ export default function EnquiryDetailPage() {
                     <span
                       className={cn(
                         'absolute -left-[1.6rem] top-1 size-2.5 rounded-full ring-4 ring-white',
-                        latest ? 'bg-forest-600' : 'bg-ivory-300',
+                        latest ? 'bg-maroon-600' : 'bg-ivory-300',
                       )}
                       aria-hidden="true"
                     />
-                    <p className={cn('text-sm font-semibold', latest ? 'text-forest-800' : 'text-ink-700')}>
+                    <p className={cn('text-sm font-semibold', latest ? 'text-maroon-800' : 'text-ink-700')}>
                       {ENQUIRY_STATUS[h.to_status]?.label ?? h.to_status}
                     </p>
                     <p className="text-xs text-ink-400">{timestamp.format(new Date(h.created_at))}</p>

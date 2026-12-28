@@ -69,7 +69,7 @@ function Courses({ pkg, categories, onSaved }) {
               {categories.map((cat) => {
                 const on = draft.category_ids.includes(cat.id)
                 return (
-                  <label key={cat.id} className={`cursor-pointer rounded-full border px-3 py-1 text-xs ${on ? 'border-forest-700 bg-forest-800 text-ivory-50' : 'border-ivory-300'}`}>
+                  <label key={cat.id} className={`cursor-pointer rounded-full border px-3 py-1 text-xs ${on ? 'border-maroon-700 bg-maroon-800 text-ivory-50' : 'border-ivory-300'}`}>
                     <input type="checkbox" className="sr-only" checked={on} onChange={() => setDraft({ ...draft, category_ids: on ? draft.category_ids.filter((x) => x !== cat.id) : [...draft.category_ids, cat.id] })} />
                     {cat.name}
                   </label>
@@ -103,8 +103,11 @@ export default function PackagesAdminPage() {
   return (
     <>
       <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-burgundy-600">Pricing</p>
-        <h1 className="mt-2 text-4xl font-semibold text-forest-900 sm:text-5xl">Packages &amp; prices</h1>
+        <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-gold-600">
+          <span className="h-px w-6 bg-gold-500" aria-hidden="true" />
+          Pricing
+        </p>
+        <h1 className="mt-2 text-4xl font-semibold text-maroon-800 sm:text-5xl">Packages &amp; prices</h1>
         <p className="mt-2 max-w-2xl text-ink-500">Per-guest rates include GST. Leave a rate empty for “pending admin pricing”. The Mixed rate is separate and never taken from Non-Veg. Every change is in the audit log.</p>
       </div>
       <Card className="mb-6">

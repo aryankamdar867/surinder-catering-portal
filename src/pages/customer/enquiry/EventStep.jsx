@@ -87,8 +87,8 @@ export default function EventStep({ values, errors, onChange, setValue, cuisines
                 <label
                   key={key}
                   className={cn(
-                    'flex cursor-pointer gap-3 rounded-xl border bg-white p-4 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest-600',
-                    values.service_type === key ? 'border-forest-600 ring-2 ring-forest-600/15' : 'border-ivory-300 hover:border-forest-600',
+                    'flex cursor-pointer gap-3 rounded-xl border bg-ivory-50 p-4 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-maroon-600',
+                    values.service_type === key ? 'border-maroon-600 ring-2 ring-maroon-600/15' : 'border-ivory-300 hover:border-maroon-600',
                   )}
                 >
                   <input
@@ -98,7 +98,7 @@ export default function EventStep({ values, errors, onChange, setValue, cuisines
                     checked={values.service_type === key}
                     onChange={onChange}
                     aria-invalid={errors.service_type ? true : undefined}
-                    className="mt-1 accent-forest-700"
+                    className="mt-1 accent-maroon-700"
                   />
                   <span>
                     <span className="block text-sm font-semibold text-ink-900">{label}</span>
@@ -108,7 +108,7 @@ export default function EventStep({ values, errors, onChange, setValue, cuisines
               ))}
             </div>
             {errors.service_type && (
-              <p id="service-error" className="mt-2 text-xs font-medium text-burgundy-600">
+              <p id="service-error" className="mt-2 text-xs font-medium text-danger-600">
                 {errors.service_type}
               </p>
             )}

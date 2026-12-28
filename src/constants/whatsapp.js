@@ -13,7 +13,7 @@ export const WHATSAPP_SOURCES = {
 
 /** Current consent of a profile row: { key, label, tone }. Anything but an explicit opt-in is "no". */
 export function whatsappStatus(profile) {
-  if (profile?.whatsapp_opt_in === true) return { key: 'opted_in', label: 'Opted in', tone: 'forest' }
-  if (profile?.whatsapp_withdrawn_at) return { key: 'withdrawn', label: 'Withdrawn', tone: 'burgundy' }
+  if (profile?.whatsapp_opt_in === true) return { key: 'opted_in', label: 'Opted in', tone: 'success' }
+  if (profile?.whatsapp_withdrawn_at) return { key: 'withdrawn', label: 'Withdrawn', tone: 'danger' }
   return { key: 'not_opted_in', label: 'Not opted in', tone: 'neutral' }
 }

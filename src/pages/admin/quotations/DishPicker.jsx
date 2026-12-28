@@ -31,7 +31,7 @@ export default function DishPicker({ dishes, selectedIds, onAdd }) {
         autoComplete="off"
       />
       {query.trim() && (
-        <div className="rounded-xl border border-ivory-200 bg-white">
+        <div className="rounded-xl border border-ivory-200 bg-ivory-50">
           {results.length === 0 ? (
             <p className="px-4 py-3 text-sm text-ink-500">No dishes match. Add it as a custom item instead.</p>
           ) : (
@@ -44,7 +44,7 @@ export default function DishPicker({ dishes, selectedIds, onAdd }) {
                       type="button"
                       disabled={added}
                       onClick={() => onAdd(dish)}
-                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-forest-50 disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent"
+                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-maroon-50 disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent"
                     >
                       <DietMark labels={dish.dietary_labels} />
                       <span className="min-w-0 flex-1">
@@ -56,9 +56,9 @@ export default function DishPicker({ dishes, selectedIds, onAdd }) {
                       </span>
                       <span className="hidden text-xs text-ink-500 sm:inline">{priceLabel(dish.price, dish.pricing_unit)}</span>
                       {added ? (
-                        <Check className="size-4 text-forest-600" aria-label="Added" />
+                        <Check className="size-4 text-maroon-600" aria-label="Added" />
                       ) : (
-                        <Plus className="size-4 text-forest-700" aria-hidden="true" />
+                        <Plus className="size-4 text-maroon-700" aria-hidden="true" />
                       )}
                     </button>
                   </li>

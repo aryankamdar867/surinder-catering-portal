@@ -18,7 +18,7 @@ function NavItem({ to, label, icon: Icon, end }) {
       className={({ isActive }) =>
         cn(
           'inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition pointer-coarse:min-h-11',
-          isActive ? 'bg-forest-800 text-ivory-50' : 'text-ink-500 hover:bg-ivory-100 hover:text-forest-800',
+          isActive ? 'bg-maroon-800 text-ivory-50 shadow-sm' : 'text-ink-700 hover:bg-maroon-50 hover:text-maroon-800',
         )
       }
     >
@@ -34,8 +34,8 @@ export default function CustomerLayout() {
 
   return (
     <NotificationsProvider>
-      <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-30 border-b border-ivory-200 bg-ivory-50/90 backdrop-blur">
+      <div className="flex min-h-dvh flex-col bg-ivory-100">
+        <header className="sticky top-0 z-30 border-b border-ivory-200 bg-ivory-50/95 shadow-[0_1px_0_rgb(197_164_109/0.25)] backdrop-blur">
           <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
             <Logo />
             <nav aria-label="Account" className="hidden items-center gap-1 md:flex">
@@ -68,7 +68,7 @@ export default function CustomerLayout() {
           </nav>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
           <Outlet />
         </main>
       </div>

@@ -13,7 +13,7 @@ import { getAddonsAdmin, saveAddon } from '@/services/packageService.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency } from '@/utils/format.js'
 
-const selectClass = 'block w-full rounded-xl border border-ivory-300 bg-white px-3 py-2.5 text-sm'
+const selectClass = 'block w-full rounded-xl border border-ivory-300 bg-ivory-50 px-3 py-2.5 text-sm'
 
 function AddonForm({ initial, dishCategories, onDone }) {
   const [a, setA] = useState({ ...initial, price: initial.price === null || initial.price === undefined ? '' : String(Number(initial.price)) })
@@ -51,7 +51,7 @@ function AddonForm({ initial, dishCategories, onDone }) {
       <Field className="sm:col-span-2" label="Description" optional maxLength={1000} value={a.description ?? ''} onChange={set('description')} />
       <div className="flex flex-wrap gap-4 text-sm sm:col-span-2">
         {[['is_active', 'Available'], ['is_included', 'Included in every package (never charged)'], ['is_dietary', 'Dietary label (never charged)'], ['free_when_confirmed', 'Free once the booking is final']].map(([k, l]) => (
-          <label key={k} className="inline-flex items-center gap-2"><input type="checkbox" className="accent-forest-700" checked={Boolean(a[k])} onChange={set(k)} />{l}</label>
+          <label key={k} className="inline-flex items-center gap-2"><input type="checkbox" className="accent-maroon-700" checked={Boolean(a[k])} onChange={set(k)} />{l}</label>
         ))}
       </div>
       <div className="flex gap-2 sm:col-span-2">
@@ -73,8 +73,11 @@ export default function AddonsAdminPage() {
   return (
     <>
       <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-burgundy-600">Pricing</p>
-        <h1 className="mt-2 text-4xl font-semibold text-forest-900 sm:text-5xl">Add-ons</h1>
+        <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-gold-600">
+          <span className="h-px w-6 bg-gold-500" aria-hidden="true" />
+          Pricing
+        </p>
+        <h1 className="mt-2 text-4xl font-semibold text-maroon-800 sm:text-5xl">Add-ons</h1>
         <p className="mt-2 max-w-2xl text-ink-500">Customers and salespersons can choose add-ons but never change their prices. Price changes are audited.</p>
       </div>
       <div className="space-y-6">
@@ -90,7 +93,7 @@ export default function AddonsAdminPage() {
                   <span className="font-medium text-ink-900">{a.name}</span>
                   <span className="text-ink-500">{ADDON_METHODS[a.pricing_method]}</span>
                   <span className="text-ink-700">{a.is_included ? 'Included' : a.is_dietary || a.pricing_method === 'free' ? 'No charge' : a.price === null ? 'Price on request' : formatCurrency(a.price)}</span>
-                  {!a.is_active && <Badge tone="burgundy">Unavailable</Badge>}
+                  {!a.is_active && <Badge tone="danger">Unavailable</Badge>}
                   {a.free_when_confirmed && <Badge>Free when final</Badge>}
                   <Button className="ml-auto" variant="ghost" size="sm" onClick={() => setEditing(a)}>Edit</Button>
                 </div>

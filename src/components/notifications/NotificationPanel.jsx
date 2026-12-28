@@ -58,9 +58,9 @@ function PanelDialog({ allPath, onClose }) {
         onClose()
       }}
       onClick={(event) => event.target === dialogRef.current && onClose()}
-      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-ivory-50 p-0 text-ink-900 backdrop:bg-ink-900/60 open:flex open:flex-col sm:m-auto sm:h-[min(54rem,calc(100dvh-3rem))] sm:w-[min(58rem,calc(100%-3rem))] sm:rounded-3xl sm:shadow-2xl"
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-ivory-50 p-0 text-ink-900 backdrop:bg-maroon-900/55 open:flex open:flex-col sm:m-auto sm:h-[min(54rem,calc(100dvh-3rem))] sm:w-[min(58rem,calc(100%-3rem))] sm:rounded-3xl sm:shadow-2xl"
     >
-      <header className="flex shrink-0 items-start justify-between gap-4 bg-forest-900 px-5 py-5 text-ivory-50 sm:px-8 sm:py-7">
+      <header className="flex shrink-0 items-start justify-between gap-4 border-b-2 border-gold-500/60 bg-maroon-800 px-5 py-5 text-ivory-50 sm:px-8 sm:py-7">
         <div className="min-w-0">
           {justSignedIn && (
             <p className="mb-1 truncate text-xs font-semibold uppercase tracking-[0.2em] text-gold-300">
@@ -146,7 +146,7 @@ function PanelDialog({ allPath, onClose }) {
         )}
       </div>
 
-      <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-ivory-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-4">
+      <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-ivory-200 bg-ivory-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-4">
         <Button to={allPath} variant="ghost" size="sm" onClick={onClose}>
           <History className="size-4" aria-hidden="true" />
           Notification history

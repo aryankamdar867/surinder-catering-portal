@@ -34,7 +34,7 @@ const NOTE = 'Package rates include GST. Final prices are confirmed in your quot
 /** Desktop: a sticky side panel. */
 export function EstimateSidePanel({ functions, catalogue, estimate }) {
   return (
-    <aside aria-labelledby="estimate-h" className="rounded-2xl border border-ivory-200 bg-white/80 p-5 shadow-card">
+    <aside aria-labelledby="estimate-h" className="rounded-2xl border border-ivory-200 bg-ivory-50 p-5 shadow-card">
       <h2 id="estimate-h" className="font-sans text-base font-semibold text-ink-900">Your estimate</h2>
       <div className="mt-2">
         <FunctionLines functions={functions} catalogue={catalogue} estimate={estimate} />

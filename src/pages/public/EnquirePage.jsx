@@ -178,8 +178,11 @@ export default function EnquirePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-36 pt-10 sm:px-6 lg:pb-16">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-burgundy-600">Plan your event</p>
-      <h1 className="mt-2 text-4xl font-semibold text-forest-900 sm:text-5xl">Send an enquiry</h1>
+      <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-gold-600">
+        <span className="h-px w-6 bg-gold-500" aria-hidden="true" />
+        Plan your event
+      </p>
+      <h1 className="mt-2 text-4xl font-semibold text-maroon-800 sm:text-5xl">Send an enquiry</h1>
       <p className="mt-2 max-w-2xl text-ink-500">Four short steps. No account needed. We'll call you with a quotation.</p>
 
       <div className="mt-6">

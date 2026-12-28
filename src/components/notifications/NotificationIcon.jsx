@@ -2,9 +2,10 @@ import { notificationMeta } from '@/constants/notifications.js'
 import { cn } from '@/utils/cn.js'
 
 const tones = {
-  forest: 'bg-forest-50 text-forest-700',
-  gold: 'bg-gold-300/30 text-gold-600',
-  burgundy: 'bg-burgundy-50 text-burgundy-700',
+  maroon: 'bg-maroon-50 text-maroon-700',
+  success: 'bg-success-50 text-success-700',
+  gold: 'bg-gold-100 text-gold-700',
+  danger: 'bg-danger-50 text-danger-700',
   neutral: 'bg-ivory-100 text-ink-500',
 }
 

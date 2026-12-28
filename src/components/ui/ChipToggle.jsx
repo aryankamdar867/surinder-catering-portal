@@ -7,10 +7,10 @@ export default function ChipToggle({ checked, onChange, disabled, children, clas
     <label
       className={cn(
         'inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition',
-        'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest-600',
+        'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-maroon-600',
         checked
-          ? 'border-forest-700 bg-forest-800 text-ivory-50'
-          : 'border-ivory-300 bg-white text-ink-700 hover:border-forest-600',
+          ? 'border-maroon-700 bg-maroon-800 text-ivory-50'
+          : 'border-ivory-300 bg-ivory-50 text-ink-700 hover:border-maroon-600',
         disabled && 'cursor-not-allowed opacity-50',
         className,
       )}

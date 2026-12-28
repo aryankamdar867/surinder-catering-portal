@@ -41,7 +41,7 @@ export default function SuggestionsPanel({ draft, dishById, selectedIds, state, 
   const loading = state.status === 'loading'
 
   return (
-    <Card className="mb-6 border-gold-300/70 bg-gradient-to-br from-white to-ivory-100/70">
+    <Card className="mb-6 border-gold-300/70 bg-gold-50/60">
       <CardHeader
         title={
           <span className="flex items-center gap-2">
@@ -96,7 +96,7 @@ export default function SuggestionsPanel({ draft, dishById, selectedIds, state, 
             </p>
           ) : (
             <>
-              <ul className="divide-y divide-ivory-200 rounded-xl border border-ivory-200 bg-white" aria-label="Suggested dishes">
+              <ul className="divide-y divide-ivory-200 rounded-xl border border-ivory-200 bg-ivory-50" aria-label="Suggested dishes">
                 {items.map(({ dish, reason }) => {
                   const added = selectedIds.has(dish.id)
                   return (
@@ -113,7 +113,7 @@ export default function SuggestionsPanel({ draft, dishById, selectedIds, state, 
                         </p>
                       </div>
                       {added ? (
-                        <span className="inline-flex items-center gap-1 pt-1 text-xs font-medium text-forest-700">
+                        <span className="inline-flex items-center gap-1 pt-1 text-xs font-medium text-maroon-700">
                           <Check className="size-4" aria-hidden="true" />
                           Added
                         </span>

@@ -9,13 +9,13 @@ export default function StatusScreen({ icon: Icon, tone = 'neutral', title, mess
           <span
             className={cn(
               'mx-auto grid size-14 place-items-center rounded-2xl',
-              tone === 'error' ? 'bg-burgundy-50 text-burgundy-600' : 'bg-forest-50 text-forest-700',
+              tone === 'error' ? 'bg-danger-50 text-danger-600' : 'bg-maroon-50 text-maroon-700',
             )}
           >
             <Icon className="size-6" aria-hidden="true" />
           </span>
         )}
-        <h1 className="mt-5 text-3xl font-semibold text-forest-900">{title}</h1>
+        <h1 className="mt-5 text-3xl font-semibold text-maroon-800">{title}</h1>
         {message && <p className="mt-2 text-ink-500">{message}</p>}
         {actions && <div className="mt-7 flex flex-wrap justify-center gap-3">{actions}</div>}
       </div>

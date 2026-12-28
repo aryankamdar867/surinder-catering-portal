@@ -86,8 +86,8 @@ export default function ContactStep({ values, errors, onChange, profile, whatsap
                 <label
                   key={key}
                   className={cn(
-                    'flex cursor-pointer gap-3 rounded-xl border bg-white p-4 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest-600',
-                    values.budget_flexibility === key ? 'border-forest-600 ring-2 ring-forest-600/15' : 'border-ivory-300 hover:border-forest-600',
+                    'flex cursor-pointer gap-3 rounded-xl border bg-ivory-50 p-4 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-maroon-600',
+                    values.budget_flexibility === key ? 'border-maroon-600 ring-2 ring-maroon-600/15' : 'border-ivory-300 hover:border-maroon-600',
                   )}
                 >
                   <input
@@ -96,7 +96,7 @@ export default function ContactStep({ values, errors, onChange, profile, whatsap
                     value={key}
                     checked={values.budget_flexibility === key}
                     onChange={onChange}
-                    className="mt-1 accent-forest-700"
+                    className="mt-1 accent-maroon-700"
                   />
                   <span>
                     <span className="block text-sm font-semibold text-ink-900">{label}</span>

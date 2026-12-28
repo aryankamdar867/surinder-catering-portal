@@ -21,7 +21,7 @@ const MAX_IN_CELL = 3
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 function StatusBadge({ status }) {
-  return status === 'completed' ? <Badge>Completed</Badge> : <Badge tone="forest">Final</Badge>
+  return status === 'completed' ? <Badge>Completed</Badge> : <Badge tone="success">Final</Badge>
 }
 
 /** One event on a date: time, function name and customer. */
@@ -39,7 +39,7 @@ function EntryButton({ entry, onOpen, compact = false }) {
         'block w-full rounded-md border-l-[3px] text-left transition',
         entry.status === 'completed'
           ? 'border-ink-400 bg-ivory-100 text-ink-500 hover:bg-ivory-200'
-          : 'border-forest-600 bg-forest-50 text-forest-900 hover:bg-forest-100',
+          : 'border-maroon-600 bg-maroon-50 text-maroon-900 hover:bg-maroon-100',
         compact ? 'px-1.5 py-0.5 text-xs' : 'px-3 py-2 text-sm',
       )}
     >
@@ -85,24 +85,24 @@ function EventDetails({ entry }) {
   return (
     <div className="space-y-6">
       <section aria-labelledby="cal-customer">
-        <h3 id="cal-customer" className="mb-3 font-sans text-sm font-semibold text-forest-800">Customer</h3>
+        <h3 id="cal-customer" className="mb-3 font-sans text-sm font-semibold text-maroon-800">Customer</h3>
         <dl className="grid gap-4 sm:grid-cols-2">
           <Detail label="Name">{customer.full_name ?? e.contact_name}{(customer.company_name ?? e.company_name) && <span className="block text-ink-500">{customer.company_name ?? e.company_name}</span>}</Detail>
-          <Detail label="Phone">{(customer.phone ?? e.contact_phone) && <a className="text-forest-700 hover:underline" href={`tel:${(customer.phone ?? e.contact_phone).replace(/[^0-9+]/g, '')}`}>{customer.phone ?? e.contact_phone}</a>}</Detail>
-          <Detail label="Email">{(customer.email ?? e.contact_email) && <a className="break-all text-forest-700 hover:underline" href={`mailto:${customer.email ?? e.contact_email}`}>{customer.email ?? e.contact_email}</a>}</Detail>
+          <Detail label="Phone">{(customer.phone ?? e.contact_phone) && <a className="text-maroon-700 hover:underline" href={`tel:${(customer.phone ?? e.contact_phone).replace(/[^0-9+]/g, '')}`}>{customer.phone ?? e.contact_phone}</a>}</Detail>
+          <Detail label="Email">{(customer.email ?? e.contact_email) && <a className="break-all text-maroon-700 hover:underline" href={`mailto:${customer.email ?? e.contact_email}`}>{customer.email ?? e.contact_email}</a>}</Detail>
           <Detail label="Salesperson">{assignee ? assignee.full_name || assignee.email : 'Not assigned'}</Detail>
         </dl>
       </section>
 
       <section aria-labelledby="cal-event">
-        <h3 id="cal-event" className="mb-3 font-sans text-sm font-semibold text-forest-800">Event</h3>
+        <h3 id="cal-event" className="mb-3 font-sans text-sm font-semibold text-maroon-800">Event</h3>
         <dl className="grid gap-4 sm:grid-cols-2">
           <Detail label="Event">{eventTitle(e.event)} <span className="text-ink-500">· {e.enquiry_number}</span></Detail>
           <Detail label="Venue">{e.event?.venue_name}{e.event?.venue_address && <span className="block whitespace-pre-line text-ink-500">{e.event.venue_address}</span>}</Detail>
         </dl>
-        <ul className="mt-4 divide-y divide-ivory-200 rounded-xl border border-ivory-200 bg-white" aria-label="Functions">
+        <ul className="mt-4 divide-y divide-ivory-200 rounded-xl border border-ivory-200 bg-ivory-50" aria-label="Functions">
           {functions.map((f) => (
-            <li key={f.id} className={cn('px-4 py-3', f.id === entry.functionId && 'bg-forest-50/60')}>
+            <li key={f.id} className={cn('px-4 py-3', f.id === entry.functionId && 'bg-maroon-50/60')}>
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="font-semibold text-ink-900">{f.name}</span>
                 <span className="text-sm text-ink-700">{formatEventDate(f.function_date)}{f.function_time ? ` · ${formatTime(f.function_time)}` : ''}</span>
@@ -116,14 +116,14 @@ function EventDetails({ entry }) {
       </section>
 
       <section aria-labelledby="cal-money">
-        <h3 id="cal-money" className="mb-3 font-sans text-sm font-semibold text-forest-800">Quotation & payments</h3>
+        <h3 id="cal-money" className="mb-3 font-sans text-sm font-semibold text-maroon-800">Quotation & payments</h3>
         <dl className="grid gap-4 sm:grid-cols-3">
           <Detail label="Quotation">
-            {quotation ? <Link className="text-forest-700 hover:underline" to={`/admin/quotations/${quotation.id}`}>{quotation.quotation_number}{version ? ` · v${version.version_number}` : ''}</Link> : 'No quotation'}
+            {quotation ? <Link className="text-maroon-700 hover:underline" to={`/admin/quotations/${quotation.id}`}>{quotation.quotation_number}{version ? ` · v${version.version_number}` : ''}</Link> : 'No quotation'}
           </Detail>
           <Detail label="Quotation total">{summary?.quotation_total != null ? formatCurrency(summary.quotation_total) : version?.total_amount != null ? formatCurrency(version.total_amount) : null}</Detail>
           <Detail label="Advance paid">{summary?.quotation_total != null ? `${formatCurrency(summary.paid_amount)}${activePayments.length ? ` (${plural(activePayments.length, 'payment')})` : ''}` : null}</Detail>
-          <Detail label="Outstanding">{summary?.quotation_total != null && <span className="font-semibold text-burgundy-700">{formatCurrency(summary.balance_amount)}</span>}</Detail>
+          <Detail label="Outstanding">{summary?.quotation_total != null && <span className="font-semibold text-danger-700">{formatCurrency(summary.balance_amount)}</span>}</Detail>
         </dl>
       </section>
 
@@ -182,13 +182,13 @@ export default function AdminCalendarPage() {
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ivory-200 px-3 py-3 sm:px-5">
           <div className="flex items-center gap-1 sm:gap-2">
-            <button type="button" onClick={() => goTo(shiftMonth(month, -1))} className="grid size-10 place-items-center rounded-full text-forest-800 hover:bg-forest-50" aria-label="Previous month">
+            <button type="button" onClick={() => goTo(shiftMonth(month, -1))} className="grid size-10 place-items-center rounded-full text-maroon-800 hover:bg-maroon-50" aria-label="Previous month">
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
             <h2 className="min-w-[9.5rem] text-center font-sans text-lg font-semibold tracking-normal text-ink-900 sm:min-w-[11rem] sm:text-xl" aria-live="polite">
               {monthLabel(month)}
             </h2>
-            <button type="button" onClick={() => goTo(shiftMonth(month, 1))} className="grid size-10 place-items-center rounded-full text-forest-800 hover:bg-forest-50" aria-label="Next month">
+            <button type="button" onClick={() => goTo(shiftMonth(month, 1))} className="grid size-10 place-items-center rounded-full text-maroon-800 hover:bg-maroon-50" aria-label="Next month">
               <ChevronRight className="size-5" aria-hidden="true" />
             </button>
           </div>
@@ -221,7 +221,7 @@ export default function AdminCalendarPage() {
                     onClick={() => setDay(d.date)}
                     className={cn(
                       'min-h-16 cursor-pointer border-r border-ivory-200 p-1 last:border-r-0 sm:min-h-28 sm:p-1.5',
-                      d.inMonth ? 'bg-white/60 hover:bg-ivory-100/80' : 'bg-ivory-100/40 hover:bg-ivory-100',
+                      d.inMonth ? 'bg-ivory-50 hover:bg-ivory-100/80' : 'bg-ivory-100/70 hover:bg-ivory-100',
                     )}
                   >
                     <button
@@ -234,7 +234,7 @@ export default function AdminCalendarPage() {
                       aria-current={isToday ? 'date' : undefined}
                       className={cn(
                         'grid size-7 place-items-center rounded-full text-sm',
-                        isToday ? 'bg-burgundy-600 font-semibold text-ivory-50' : d.inMonth ? 'font-medium text-ink-900 hover:bg-forest-50' : 'text-ink-400',
+                        isToday ? 'bg-maroon-800 font-semibold text-ivory-50 ring-2 ring-gold-500 ring-offset-1 ring-offset-ivory-50' : d.inMonth ? 'font-medium text-ink-900 hover:bg-maroon-50' : 'text-ink-400',
                       )}
                     >
                       {d.day}
@@ -243,12 +243,12 @@ export default function AdminCalendarPage() {
                       <>
                         {/* Phone: a count; names are in the list below the calendar. */}
                         <span className="mt-1 flex justify-center sm:hidden">
-                          <span className="min-w-5 rounded-full bg-forest-700 px-1.5 text-center text-[0.7rem] font-semibold leading-5 text-ivory-50">{entries.length}</span>
+                          <span className="min-w-5 rounded-full bg-maroon-700 px-1.5 text-center text-[0.7rem] font-semibold leading-5 text-ivory-50">{entries.length}</span>
                         </span>
                         <div className="mt-1 hidden space-y-1 sm:block">
                           {entries.slice(0, MAX_IN_CELL).map((x) => <EntryButton key={x.key} entry={x} onOpen={setOpen} compact />)}
                           {entries.length > MAX_IN_CELL && (
-                            <button type="button" onClick={(ev) => { ev.stopPropagation(); setDay(d.date) }} className="w-full rounded-md px-1.5 text-left text-xs font-semibold text-forest-700 hover:bg-forest-50">
+                            <button type="button" onClick={(ev) => { ev.stopPropagation(); setDay(d.date) }} className="w-full rounded-md px-1.5 text-left text-xs font-semibold text-maroon-700 hover:bg-maroon-50">
                               +{entries.length - MAX_IN_CELL} more
                             </button>
                           )}

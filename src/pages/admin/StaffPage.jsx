@@ -137,7 +137,7 @@ export default function StaffPage() {
                       <p className="flex flex-wrap items-center gap-2 font-medium text-ink-900">
                         {s.full_name || s.email}
                         <Badge tone={role?.tone}>{role?.label ?? s.role}</Badge>
-                        {s.is_active ? <Badge tone="forest">Active</Badge> : <Badge tone="burgundy">Deactivated</Badge>}
+                        {s.is_active ? <Badge tone="success">Active</Badge> : <Badge tone="danger">Deactivated</Badge>}
                         {isSelf && <Badge>You</Badge>}
                       </p>
                       <p className="mt-0.5 break-all text-sm text-ink-500">{s.email}</p>

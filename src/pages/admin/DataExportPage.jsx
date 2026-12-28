@@ -111,7 +111,7 @@ export default function DataExportPage() {
       <Card>
         <CardBody className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex gap-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-maroon-50 text-maroon-700">
               <FileSpreadsheet className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 space-y-3">
@@ -144,7 +144,7 @@ export default function DataExportPage() {
           <Card key={kind}>
             <CardBody className="flex h-full flex-col gap-4">
               <div className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-maroon-50 text-maroon-700">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <h2 className="font-sans text-base font-semibold tracking-normal text-ink-900">{title}</h2>

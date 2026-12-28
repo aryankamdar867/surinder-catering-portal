@@ -70,7 +70,7 @@ export default function MenuStep({ menu, selection, draft, errors, onChange, sug
                   if (!dish) return null
                   const qtyError = errors[`qty-${s.dish_id}`]
                   return (
-                    <li key={s.dish_id} className="rounded-xl border border-ivory-200 bg-white p-3">
+                    <li key={s.dish_id} className="rounded-xl border border-ivory-200 bg-ivory-50 p-3">
                       <div className="flex items-start gap-2">
                         <DietMark labels={dish.dietary_labels} className="mt-0.5" />
                         <p className="min-w-0 flex-1 text-sm font-medium text-ink-900">
@@ -82,7 +82,7 @@ export default function MenuStep({ menu, selection, draft, errors, onChange, sug
                         <button
                           type="button"
                           onClick={() => remove(s.dish_id)}
-                          className="-m-1 rounded-lg p-1 text-ink-400 hover:bg-burgundy-50 hover:text-burgundy-600"
+                          className="-m-1 rounded-lg p-1 text-ink-400 hover:bg-danger-50 hover:text-danger-600"
                           aria-label={`Remove ${dish.name}`}
                         >
                           <Trash2 className="size-4" aria-hidden="true" />
@@ -114,7 +114,7 @@ export default function MenuStep({ menu, selection, draft, errors, onChange, sug
             <div className="border-t border-ivory-200 pt-4">
               <div className="flex items-baseline justify-between">
                 <span className="text-sm font-medium text-ink-700">Estimated menu total</span>
-                <span className="text-xl font-semibold text-forest-800">{estimateAmount(estimate)}</span>
+                <span className="text-xl font-semibold text-maroon-800">{estimateAmount(estimate)}</span>
               </div>
               {unpricedNote && <p className="mt-1 text-xs text-ink-500">{unpricedNote}</p>}
               <p className="mt-1 text-xs text-ink-400">
@@ -136,7 +136,7 @@ export default function MenuStep({ menu, selection, draft, errors, onChange, sug
           onAddMany={addMany}
         />
 
-        <div className="mb-6 space-y-4 rounded-2xl border border-ivory-200 bg-white/70 p-4">
+        <div className="mb-6 space-y-4 rounded-2xl border border-ivory-200 bg-ivory-50 p-4">
           <Field
             label="Search dishes"
             name="menu-q"
@@ -160,7 +160,7 @@ export default function MenuStep({ menu, selection, draft, errors, onChange, sug
           <div className="space-y-10">
             {sections.map(({ category: cat, dishes }) => (
               <section key={cat.id} aria-labelledby={`pick-${cat.id}`}>
-                <h2 id={`pick-${cat.id}`} className="text-2xl font-semibold text-forest-900">
+                <h2 id={`pick-${cat.id}`} className="text-2xl font-semibold text-maroon-800">
                   {cat.name}
                 </h2>
                 <ul className="mt-4 grid gap-4 sm:grid-cols-2">

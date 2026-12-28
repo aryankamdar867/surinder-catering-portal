@@ -129,7 +129,7 @@ function VersionHistory({ quotation, exclude }) {
                   sent {formatDate(v.sent_at)} · {formatCurrency(v.total_amount)}
                 </span>
                 {v.id === quotation.current_version_id ? (
-                  <span className="text-xs font-semibold text-forest-700">Current</span>
+                  <span className="text-xs font-semibold text-maroon-700">Current</span>
                 ) : (
                   <span className="text-xs text-ink-400">Superseded</span>
                 )}

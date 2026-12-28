@@ -17,9 +17,9 @@ export default function TeamLoginPage() {
           <li key={to}>
             <Link
               to={to}
-              className="flex items-center gap-4 rounded-2xl border border-ivory-300 bg-white p-4 transition hover:border-forest-600 hover:bg-forest-50"
+              className="flex items-center gap-4 rounded-2xl border border-ivory-300 bg-ivory-50 p-4 transition hover:border-maroon-600 hover:bg-maroon-50"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-maroon-50 text-maroon-700">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
@@ -33,7 +33,7 @@ export default function TeamLoginPage() {
       </ul>
       <p className="mt-8 text-center text-sm text-ink-500">
         Not part of the team?{' '}
-        <Link to="/login" className="font-semibold text-forest-700 hover:text-forest-900">
+        <Link to="/login" className="font-semibold text-maroon-700 hover:text-maroon-900">
           Customer login
         </Link>
       </p>

@@ -51,10 +51,10 @@ export default function ResetPasswordPage() {
   if (!user) {
     return (
       <div className="text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-burgundy-50 text-burgundy-600">
+        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-danger-50 text-danger-600">
           <LinkIcon className="size-6" aria-hidden="true" />
         </span>
-        <h1 className="mt-5 text-4xl font-semibold text-forest-900">Link expired or invalid</h1>
+        <h1 className="mt-5 text-4xl font-semibold text-maroon-800">Link expired or invalid</h1>
         <p className="mt-3 text-ink-500">
           {linkError ??
             'This password reset link is no longer valid. Reset links expire after a short time and must be opened in the same browser you requested them from.'}

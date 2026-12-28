@@ -32,7 +32,7 @@ const money = (v) => (v === null || v === undefined ? null : formatCurrency(v))
 function Section({ title, children }) {
   return (
     <section>
-      <h3 className="mb-3 font-sans text-sm font-semibold tracking-normal text-forest-900">{title}</h3>
+      <h3 className="mb-3 font-sans text-sm font-semibold tracking-normal text-maroon-800">{title}</h3>
       {children}
     </section>
   )

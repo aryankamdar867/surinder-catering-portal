@@ -26,14 +26,14 @@ function WorkflowSummary() {
   return (
     <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {[['new', '/admin/enquiries'], ['pending', '/admin/approvals'], ['pricing', '/admin/approvals'], ['changes', '/admin/approvals'], ['final', '/admin/events']].map(([k, to]) => (
-        <Link key={k} to={to} className="rounded-2xl border border-ivory-200 bg-white/80 p-4 shadow-card hover:border-forest-600">
-          <p className="text-3xl font-semibold text-forest-900">{counts[k]}</p>
-          <p className="text-sm text-ink-500">{QUEUES.find(([q]) => q === k)[1]}</p>
+        <Link key={k} to={to} className="rounded-2xl border border-ivory-200 bg-ivory-50 p-4 shadow-card transition hover:border-maroon-600/50 hover:shadow-card-hover">
+          <p className="font-display text-4xl font-semibold leading-none text-maroon-800 lining-nums tabular-nums">{counts[k]}</p>
+          <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-500">{QUEUES.find(([q]) => q === k)[1]}</p>
         </Link>
       ))}
-      <Link to="/admin/events" className="col-span-2 rounded-2xl border border-ivory-200 bg-white/80 p-4 shadow-card hover:border-forest-600 sm:col-span-3 lg:col-span-5">
+      <Link to="/admin/events" className="col-span-2 rounded-2xl border border-ivory-200 bg-ivory-50 p-4 shadow-card transition hover:border-maroon-600/50 hover:shadow-card-hover sm:col-span-3 lg:col-span-5">
         <span className="text-sm text-ink-500">Outstanding balance on approved quotations: </span>
-        <span className="font-semibold text-burgundy-700">{formatCurrency(data.outstanding)}</span>
+        <span className="font-semibold text-danger-700">{formatCurrency(data.outstanding)}</span>
       </Link>
     </div>
   )
@@ -66,13 +66,13 @@ function StatCard({ icon: Icon, label, value, detail, to, cta }) {
     <Card>
       <CardBody className="flex h-full flex-col gap-4">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-forest-50 text-forest-700">
+          <span className="grid size-10 place-items-center rounded-xl bg-gold-50 text-gold-600 ring-1 ring-gold-300">
             <Icon className="size-5" aria-hidden="true" />
           </span>
           <p className="text-sm font-medium text-ink-500">{label}</p>
         </div>
         <div>
-          <p className="font-display text-5xl font-semibold text-forest-900">{value}</p>
+          <p className="font-display text-5xl font-semibold text-maroon-800 lining-nums tabular-nums">{value}</p>
           {detail && <p className="mt-1 text-sm text-ink-500">{detail}</p>}
         </div>
         <Button to={to} variant="ghost" size="sm" className="-ml-3 mt-auto self-start">
@@ -142,7 +142,7 @@ export default function AdminDashboardPage() {
 
       <Card className="mt-6">
         <CardBody className="flex items-center gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-maroon-50 text-maroon-700">
             <ShieldCheck className="size-5" aria-hidden="true" />
           </span>
           <p className="text-sm text-ink-500">

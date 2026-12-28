@@ -68,8 +68,8 @@ function DishChoices({ fn, pkg, catalogue, onToggle }) {
                   const disabled = !on && full
                   return (
                     <li key={d.id}>
-                      <label className={cn('flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm pointer-coarse:min-h-11', on ? 'border-forest-600 bg-forest-50' : 'border-ivory-200 bg-white', disabled && 'cursor-not-allowed opacity-50')}>
-                        <input type="checkbox" className="mt-0.5 accent-forest-700" checked={on} disabled={disabled} onChange={() => onToggle(d.id)} />
+                      <label className={cn('flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm pointer-coarse:min-h-11', on ? 'border-maroon-600 bg-maroon-50' : 'border-ivory-200 bg-ivory-50', disabled && 'cursor-not-allowed opacity-50')}>
+                        <input type="checkbox" className="mt-0.5 accent-maroon-700" checked={on} disabled={disabled} onChange={() => onToggle(d.id)} />
                         <DietMark labels={d.dietary_labels} className="mt-0.5" />
                         <span className="min-w-0">
                           <span className="font-medium text-ink-900">{d.name}</span>
@@ -148,7 +148,7 @@ export function PackageChooser({ fn, catalogue, errors = {}, onChange }) {
           {catalogue.packages.map((p) => {
             const active = p.id === fn.package_id
             return (
-              <label key={p.id} className={cn('cursor-pointer rounded-2xl border p-4 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-forest-600', active ? 'border-forest-700 bg-forest-50 shadow-sm' : errors.package_id ? 'border-burgundy-500 bg-white' : 'border-ivory-300 bg-white hover:border-forest-600')}>
+              <label key={p.id} className={cn('cursor-pointer rounded-2xl border p-4 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-maroon-600', active ? 'border-maroon-700 bg-maroon-50 shadow-sm' : errors.package_id ? 'border-danger-500 bg-ivory-50' : 'border-ivory-300 bg-ivory-50 hover:border-maroon-600')}>
                 <input
                   type="radio"
                   className="sr-only"
@@ -161,14 +161,14 @@ export function PackageChooser({ fn, catalogue, errors = {}, onChange }) {
                     set({ package_id: p.id, dishes: fittingDishes(fn, next, fn.food_preference, catalogue) })
                   }}
                 />
-                <span className="block font-display text-2xl font-semibold text-forest-900">{p.name}</span>
-                <span className={cn('mt-1 block text-sm font-semibold', packageRate(p, fn.food_preference).rate === null && !p.is_custom ? 'text-gold-600' : 'text-forest-700')}>{rateLabel(p, fn.food_preference, active)}</span>
+                <span className="block font-display text-2xl font-semibold text-maroon-900">{p.name}</span>
+                <span className={cn('mt-1 block text-sm font-semibold', packageRate(p, fn.food_preference).rate === null && !p.is_custom ? 'text-gold-600' : 'text-maroon-700')}>{rateLabel(p, fn.food_preference, active)}</span>
                 {p.description && <span className="mt-1 block text-xs text-ink-500">{p.description}</span>}
               </label>
             )
           })}
         </div>
-        {errors.package_id && <p id={errorId} className="mt-1.5 text-xs font-medium text-burgundy-600">{errors.package_id}</p>}
+        {errors.package_id && <p id={errorId} className="mt-1.5 text-xs font-medium text-danger-600">{errors.package_id}</p>}
       </fieldset>
 
       {pkg && (
@@ -207,7 +207,7 @@ function AddonGroup({ fn, group, addons, onToggle }) {
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={listId} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm">
         <span className="min-w-0">
           <span className="font-medium text-ink-900">{group.name}</span>
-          {selected > 0 && <span className="ml-2 font-semibold text-forest-700">{selected} selected</span>}
+          {selected > 0 && <span className="ml-2 font-semibold text-maroon-700">{selected} selected</span>}
           {note && <span className="block text-xs text-ink-400">{note}</span>}
         </span>
         <ChevronDown className={cn('size-4 shrink-0 text-ink-400 transition', open && 'rotate-180')} aria-hidden="true" />
@@ -219,7 +219,7 @@ function AddonGroup({ fn, group, addons, onToggle }) {
             const kind = priceKind(a)
             const label = kind === 'priced' ? pricedLabel(a) : note ? null : kind === 'free' ? 'No charge' : 'On request'
             return (
-              <label key={a.id} title={a.description ?? undefined} className={cn('inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm pointer-coarse:min-h-11 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-forest-600', on ? 'border-forest-700 bg-forest-800 text-ivory-50' : 'border-ivory-300 bg-white text-ink-700 hover:border-forest-600')}>
+              <label key={a.id} title={a.description ?? undefined} className={cn('inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm pointer-coarse:min-h-11 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-maroon-600', on ? 'border-maroon-700 bg-maroon-800 text-ivory-50' : 'border-ivory-300 bg-ivory-50 text-ink-700 hover:border-maroon-600')}>
                 <input type="checkbox" className="sr-only" checked={on} onChange={() => onToggle(a.id)} />
                 {a.name}
                 {label && <span className={cn('text-xs', on ? 'text-ivory-200' : 'text-ink-400')}>{label}</span>}
@@ -240,7 +240,7 @@ export function AddonChooser({ fn, catalogue, onChange }) {
   const included = catalogue.addon_categories.flatMap((c) => c.addons).filter((a) => a.is_included).map((a) => a.name.toLowerCase())
   return (
     <div className="space-y-2">
-      <div className="divide-y divide-ivory-200 rounded-xl border border-ivory-200 bg-white">
+      <div className="divide-y divide-ivory-200 rounded-xl border border-ivory-200 bg-ivory-50">
         {groups.map(({ group, addons }) => <AddonGroup key={group.id} fn={fn} group={group} addons={addons} onToggle={toggle} />)}
       </div>
       <p className="text-xs text-ink-400">Included in every package: {included.join(', ') || 'standard service'}.</p>
@@ -265,7 +265,7 @@ export function FunctionEstimateLine({ estimate, className }) {
       ) : estimate.pending ? (
         <span className="font-semibold text-gold-600">{PRICE_IN_QUOTATION}</span>
       ) : (
-        <span className="font-semibold text-forest-800">Estimate {formatPrice(estimate.total)}</span>
+        <span className="font-semibold text-maroon-800">Estimate {formatPrice(estimate.total)}</span>
       )}
     </div>
   )
@@ -336,5 +336,5 @@ export function EstimateTotalText({ estimate }) {
       </span>
     )
   }
-  return <span className="font-semibold text-forest-800">Estimated total {formatPrice(estimate.total)}{estimate.missingPackage ? ' so far' : ''}</span>
+  return <span className="font-semibold text-maroon-800">Estimated total {formatPrice(estimate.total)}{estimate.missingPackage ? ' so far' : ''}</span>
 }

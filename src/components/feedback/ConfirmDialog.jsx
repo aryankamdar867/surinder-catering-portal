@@ -33,11 +33,11 @@ export default function ConfirmDialog({
         if (!loading) onCancel()
       }}
       onClick={(event) => event.target === ref.current && !loading && onCancel()}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-ivory-200 bg-ivory-50 p-0 text-ink-900 shadow-card backdrop:bg-ink-900/50"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-ivory-200 bg-ivory-50 p-0 text-ink-900 shadow-card backdrop:bg-maroon-900/45"
       aria-labelledby="confirm-title"
     >
       <div className="p-6">
-        <h2 id="confirm-title" className="text-2xl font-semibold text-forest-900">
+        <h2 id="confirm-title" className="text-2xl font-semibold text-maroon-800">
           {title}
         </h2>
         {message && <div className="mt-2 text-sm leading-relaxed text-ink-500">{message}</div>}

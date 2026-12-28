@@ -36,9 +36,9 @@ export const EVENT_SOURCES = {
 export const APPROVAL_STATUS = {
   draft: { label: 'Draft', tone: 'neutral' },
   pending_approval: { label: 'Pending approval', tone: 'gold' },
-  changes_requested: { label: 'Changes requested', tone: 'burgundy' },
-  rejected: { label: 'Rejected by admin', tone: 'burgundy' },
-  approved: { label: 'Approved & sent', tone: 'forest' },
+  changes_requested: { label: 'Changes requested', tone: 'danger' },
+  rejected: { label: 'Rejected by admin', tone: 'danger' },
+  approved: { label: 'Approved & sent', tone: 'success' },
 }
 
 export const REVIEW_ACTIONS = {

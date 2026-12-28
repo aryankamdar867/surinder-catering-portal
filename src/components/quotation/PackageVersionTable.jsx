@@ -30,7 +30,7 @@ export default function PackageVersionTable({ version }) {
         {Number(version.discount_amount) > 0 && (
           <div className="flex justify-between"><dt className="text-ink-500">Discount</dt><dd>− {money(version.discount_amount)}</dd></div>
         )}
-        <div className="flex justify-between border-t border-ivory-300 pt-1 font-semibold text-forest-900">
+        <div className="flex justify-between border-t border-ivory-300 pt-1 font-semibold text-maroon-900">
           <dt>Total (GST included)</dt>
           <dd>{version.pricing_pending ? <Badge tone="gold">{PENDING_PRICING}</Badge> : money(version.total_amount)}</dd>
         </div>

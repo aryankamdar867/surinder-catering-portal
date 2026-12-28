@@ -12,8 +12,10 @@ import { cn } from '@/utils/cn.js'
 
 const linkClass = ({ isActive }) =>
   cn(
-    'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition pointer-coarse:min-h-11',
-    isActive ? 'bg-ivory-50 text-forest-900' : 'text-ivory-200/80 hover:bg-white/10 hover:text-ivory-50',
+    'group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition pointer-coarse:min-h-11',
+    isActive
+      ? 'bg-ivory-50 font-semibold text-maroon-800 shadow-sm shadow-maroon-900/30 [&>svg]:text-gold-600'
+      : 'text-ivory-200/85 hover:bg-white/8 hover:text-ivory-50 [&>svg]:text-gold-300/80 hover:[&>svg]:text-gold-300',
   )
 
 function SidebarContent({ onNavigate, showBell = false, nav, label, showProfileLink }) {
@@ -27,12 +29,13 @@ function SidebarContent({ onNavigate, showBell = false, nav, label, showProfileL
           <Logo light />
           {showBell && <NotificationBell tone="dark" />}
         </div>
-        <span className="mt-4 inline-block rounded-full border border-gold-300/40 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-gold-300">
+        <span className="mt-5 inline-flex items-center gap-2 rounded-full border border-gold-500/40 bg-gold-500/10 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-gold-300">
+          <span className="size-1.5 rounded-full bg-gold-500" aria-hidden="true" />
           {label}
         </span>
       </div>
 
-      <nav aria-label={label} className="mt-8 flex flex-col gap-1">
+      <nav aria-label={label} className="mt-7 flex flex-col gap-0.5">
         {nav.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={linkClass} onClick={onNavigate}>
             <Icon className="size-4" aria-hidden="true" />
@@ -41,8 +44,8 @@ function SidebarContent({ onNavigate, showBell = false, nav, label, showProfileL
         ))}
       </nav>
 
-      <div className="mt-auto space-y-1 border-t border-white/10 pt-5">
-        <p className="truncate px-3.5 pb-2 text-xs text-ivory-200/80">{profile.email}</p>
+      <div className="mt-auto space-y-1 border-t border-gold-500/20 pt-5">
+        <p className="truncate px-3.5 pb-2 text-xs text-ivory-200/85">{profile.email}</p>
         {showProfileLink && (
           <NavLink to="/account/profile" className={linkClass} onClick={onNavigate}>
             <UserRound className="size-4" aria-hidden="true" />
@@ -53,7 +56,7 @@ function SidebarContent({ onNavigate, showBell = false, nav, label, showProfileL
           type="button"
           onClick={signOut}
           disabled={signingOut}
-          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ivory-200/80 pointer-coarse:min-h-11 transition hover:bg-white/10 hover:text-ivory-50 disabled:opacity-60"
+          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-ivory-200/85 pointer-coarse:min-h-11 transition hover:bg-white/8 hover:text-ivory-50 disabled:opacity-60 [&>svg]:text-gold-300/80"
         >
           <LogOut className="size-4" aria-hidden="true" />
           {signingOut ? 'Signing out…' : 'Sign out'}
@@ -73,13 +76,13 @@ export default function AdminLayout({ nav = ADMIN_NAV, label = 'Admin', showProf
 
   return (
     <NotificationsProvider>
-      <div className="min-h-dvh bg-ivory-50 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden h-dvh bg-forest-900 p-6 lg:block">
+      <div className="min-h-dvh bg-ivory-100 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-gold-500/20 bg-maroon-800 p-6 lg:block">
           <SidebarContent showBell {...sidebar} />
         </aside>
 
         <div className="flex min-h-dvh flex-col">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-forest-900 px-4 lg:hidden">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gold-500/20 bg-maroon-800 px-4 shadow-sm lg:hidden">
             <Logo light />
             <div className="flex items-center gap-1">
               <NotificationBell tone="dark" />
@@ -106,11 +109,11 @@ export default function AdminLayout({ nav = ADMIN_NAV, label = 'Admin', showProf
             >
               <button
                 type="button"
-                className="absolute inset-0 bg-ink-900/50"
+                className="absolute inset-0 bg-maroon-900/50"
                 aria-label="Close menu"
                 onClick={() => setMenuOpen(false)}
               />
-              <div className="relative h-full w-72 max-w-[85vw] bg-forest-900 p-6">
+              <div className="relative h-full w-72 max-w-[85vw] overflow-y-auto bg-maroon-800 p-6 shadow-2xl">
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
@@ -124,7 +127,7 @@ export default function AdminLayout({ nav = ADMIN_NAV, label = 'Admin', showProf
             </div>
           )}
 
-          <main className="flex-1 px-4 py-10 sm:px-8 lg:px-12">
+          <main className="flex-1 px-4 py-8 sm:px-8 sm:py-10 lg:px-12">
             <div className="mx-auto max-w-6xl">
               <Outlet />
             </div>

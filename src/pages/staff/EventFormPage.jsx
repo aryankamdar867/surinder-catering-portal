@@ -35,14 +35,14 @@ function CustomerPicker({ value, onChange, errors = {} }) {
             {(found ?? []).map((c) => (
               <li key={c.id}>
                 <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm">
-                  <input type="radio" name="customer" className="accent-forest-700" checked={value.id === c.id} onChange={() => onChange({ ...value, id: c.id })} />
+                  <input type="radio" name="customer" className="accent-maroon-700" checked={value.id === c.id} onChange={() => onChange({ ...value, id: c.id })} />
                   <span><span className="font-medium text-ink-900">{c.full_name}</span><span className="block text-xs text-ink-400">{[c.phone, c.email, c.company_name].filter(Boolean).join(' · ')}</span></span>
                 </label>
               </li>
             ))}
             {found?.length === 0 && <li className="px-3 py-2 text-sm text-ink-400">No customers found.</li>}
           </ul>
-          {errors.id && <p className="text-xs font-medium text-burgundy-600">{errors.id}</p>}
+          {errors.id && <p className="text-xs font-medium text-danger-600">{errors.id}</p>}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -126,7 +126,7 @@ export default function EventFormPage({ portal = 'sales' }) {
         <ArrowLeft className="size-4" aria-hidden="true" />
         Back
       </Button>
-      <h1 className="text-4xl font-semibold text-forest-900">{editing ? `Edit ${ev.enquiry_number}` : 'New event'}</h1>
+      <h1 className="text-4xl font-semibold text-maroon-800">{editing ? `Edit ${ev.enquiry_number}` : 'New event'}</h1>
       <p className="mt-2 text-ink-500">{editing ? `${ev.contact_name}` : 'For walk-in and phone enquiries. Uses the same packages and menus as the website.'}</p>
       {editing && ev.quotations?.length > 0 && (
         <Alert tone="warning" className="mt-4">Changing functions doesn't change the quotation automatically: use “Update from event” on the quotation afterwards.</Alert>

@@ -16,7 +16,7 @@ export default function FunctionsSummary({ functions = [], action }) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-ink-900">{f.name}</span>
               <Badge>{formatEventDate(f.function_date)}{f.function_time ? ` · ${formatTime(f.function_time)}` : ''}</Badge>
-              <Badge tone="forest">{f.guest_count.toLocaleString('en-IN')} guests</Badge>
+              <Badge tone="maroon">{f.guest_count.toLocaleString('en-IN')} guests</Badge>
               {f.food_preference && <Badge tone="gold">{FOOD_PREFERENCES[f.food_preference]?.short}</Badge>}
               <Badge>{f.package?.name ?? 'No package (earlier enquiry)'}</Badge>
               {f.segment && f.segment !== 'standard' && <Badge>{SEGMENTS[f.segment]}</Badge>}

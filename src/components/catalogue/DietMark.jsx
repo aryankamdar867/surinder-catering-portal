@@ -15,7 +15,7 @@ export default function DietMark({ labels = [], className, decorative = false })
       {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label })}
       title={label}
       className={cn(
-        'inline-grid size-[18px] shrink-0 place-items-center rounded-[3px] border-2 bg-white',
+        'inline-grid size-[18px] shrink-0 place-items-center rounded-[3px] border-2 bg-ivory-50',
         isVeg ? 'border-veg' : 'border-nonveg',
         className,
       )}

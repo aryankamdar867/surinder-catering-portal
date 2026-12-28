@@ -4,8 +4,8 @@
 export const QUOTATION_STATUS = {
   draft: { label: 'Draft', tone: 'neutral' },
   sent: { label: 'Awaiting reply', tone: 'gold' },
-  accepted: { label: 'Accepted', tone: 'forest' },
-  rejected: { label: 'Declined', tone: 'burgundy' },
+  accepted: { label: 'Accepted', tone: 'success' },
+  rejected: { label: 'Declined', tone: 'danger' },
   withdrawn: { label: 'Withdrawn', tone: 'neutral' },
   expired: { label: 'Expired', tone: 'neutral' },
 }
@@ -32,11 +32,11 @@ export const NEGOTIATION_KINDS = {
 /** Where a negotiation stands (see negotiationStatus() in utils/negotiation.js). */
 export const NEGOTIATION_STATUS = {
   pending: { label: 'Request under review', tone: 'gold' },
-  agreed: { label: 'Request accepted', tone: 'forest' },
+  agreed: { label: 'Request accepted', tone: 'success' },
   countered: { label: 'Counter-offer sent', tone: 'gold' },
-  rejected: { label: 'Request rejected', tone: 'burgundy' },
-  closed_accepted: { label: 'Agreed', tone: 'forest' },
-  closed_declined: { label: 'Declined by customer', tone: 'burgundy' },
+  rejected: { label: 'Request rejected', tone: 'danger' },
+  closed_accepted: { label: 'Agreed', tone: 'success' },
+  closed_declined: { label: 'Declined by customer', tone: 'danger' },
   closed_withdrawn: { label: 'Withdrawn', tone: 'neutral' },
 }
 

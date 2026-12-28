@@ -83,7 +83,7 @@ export default function LoginPage({ variant = 'customer' }) {
   return (
     <>
       {copy.eyebrow && (
-        <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-300/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-gold-600">
+        <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-gold-700">
           <ShieldCheck className="size-3.5" aria-hidden="true" />
           {copy.eyebrow}
         </p>
@@ -128,7 +128,7 @@ export default function LoginPage({ variant = 'customer' }) {
             error={errors.password}
           />
           <div className="mt-2 text-right">
-            <Link to="/forgot-password" className="text-sm font-medium text-forest-700 hover:text-forest-900 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+            <Link to="/forgot-password" className="text-sm font-medium text-maroon-700 hover:text-maroon-900 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
               Forgot password?
             </Link>
           </div>
@@ -142,11 +142,11 @@ export default function LoginPage({ variant = 'customer' }) {
       {isStaffLogin ? (
         <p className="mt-8 text-center text-sm text-ink-500">
           Not part of the team?{' '}
-          <Link to="/login" className="font-semibold text-forest-700 hover:text-forest-900">
+          <Link to="/login" className="font-semibold text-maroon-700 hover:text-maroon-900">
             Customer login
           </Link>
           {' · '}
-          <Link to={variant === 'admin' ? '/sales/login' : '/admin/login'} className="font-semibold text-forest-700 hover:text-forest-900">
+          <Link to={variant === 'admin' ? '/sales/login' : '/admin/login'} className="font-semibold text-maroon-700 hover:text-maroon-900">
             {variant === 'admin' ? 'Sales login' : 'Admin login'}
           </Link>
         </p>
@@ -154,13 +154,13 @@ export default function LoginPage({ variant = 'customer' }) {
         <>
           <p className="mt-8 text-center text-sm text-ink-500">
             New to Surinder Caterers?{' '}
-            <Link to={registerLink} className="font-semibold text-forest-700 hover:text-forest-900">
+            <Link to={registerLink} className="font-semibold text-maroon-700 hover:text-maroon-900">
               Create an account
             </Link>
           </p>
           <p className="mt-3 text-center text-sm text-ink-500">
             Surinder Caterers team?{' '}
-            <Link to="/team-login" className="font-semibold text-forest-700 hover:text-forest-900">
+            <Link to="/team-login" className="font-semibold text-maroon-700 hover:text-maroon-900">
               Team login
             </Link>
           </p>

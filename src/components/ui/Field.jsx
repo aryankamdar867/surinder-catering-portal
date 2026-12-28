@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { cn } from '@/utils/cn.js'
 
 const base =
-  'block w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink-900 placeholder:text-ink-400 ' +
+  'block w-full rounded-xl border bg-ivory-50 px-4 py-3 text-sm text-ink-900 placeholder:text-ink-400 ' +
   'transition focus:outline-none focus-visible:outline-none focus:ring-4 ' +
   'disabled:cursor-not-allowed disabled:bg-ivory-100 disabled:text-ink-500'
 
@@ -41,8 +41,8 @@ export default function Field({
           className={cn(
             base,
             error
-              ? 'border-burgundy-500 focus:border-burgundy-500 focus:ring-burgundy-500/10'
-              : 'border-ivory-300 focus:border-forest-600 focus:ring-forest-600/10',
+              ? 'border-danger-500 focus:border-danger-500 focus:ring-danger-500/10'
+              : 'border-ivory-300 focus:border-maroon-600 focus:ring-maroon-600/10',
             Control === 'textarea' && 'min-h-24 resize-y',
             trailing && 'pr-12',
             inputClassName,
@@ -52,7 +52,7 @@ export default function Field({
         {trailing && <div className="absolute inset-y-0 right-0 flex items-center pr-1.5">{trailing}</div>}
       </div>
       {error ? (
-        <p id={errorId} className="text-xs font-medium text-burgundy-600">
+        <p id={errorId} className="text-xs font-medium text-danger-600">
           {error}
         </p>
       ) : (

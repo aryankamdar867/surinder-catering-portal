@@ -10,7 +10,7 @@ export default function Checkbox({ label, hint, className, ...props }) {
         type="checkbox"
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="mt-0.5 size-4 shrink-0 accent-forest-700"
+        className="mt-0.5 size-4 shrink-0 accent-maroon-700"
         {...props}
       />
       <div className="min-w-0 space-y-1">

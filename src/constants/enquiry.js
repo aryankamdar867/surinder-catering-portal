@@ -35,11 +35,11 @@ export const BUDGET_FLEXIBILITY = {
 export const ENQUIRY_STATUS = {
   submitted: { label: 'Submitted', tone: 'neutral', description: 'We have received your enquiry and will review it shortly.' },
   under_review: { label: 'Under review', tone: 'gold', description: 'Our team is reviewing your request and preparing options.' },
-  quoted: { label: 'Quoted', tone: 'forest', description: 'Your quotation is ready to review.' },
-  confirmed: { label: 'Confirmed', tone: 'forest', description: 'Your event is confirmed. We look forward to serving you.' },
+  quoted: { label: 'Quoted', tone: 'maroon', description: 'Your quotation is ready to review.' },
+  confirmed: { label: 'Confirmed', tone: 'success', description: 'Your event is confirmed. We look forward to serving you.' },
   completed: { label: 'Completed', tone: 'neutral', description: 'This event has taken place. Thank you for choosing us.' },
-  cancelled: { label: 'Cancelled', tone: 'burgundy', description: 'This enquiry was cancelled.' },
-  declined: { label: 'Declined', tone: 'burgundy', description: 'We are unable to cater this event. Please contact us for details.' },
+  cancelled: { label: 'Cancelled', tone: 'danger', description: 'This enquiry was cancelled.' },
+  declined: { label: 'Declined', tone: 'danger', description: 'We are unable to cater this event. Please contact us for details.' },
 }
 
 /** "Wedding", or the customer's own description for "other". */

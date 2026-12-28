@@ -13,12 +13,12 @@ export default function Switch({ checked, onChange, label, showLabel = false, di
         onClick={() => onChange(!checked)}
         className={cn(
           'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
-          checked ? 'bg-forest-700' : 'bg-ivory-300',
+          checked ? 'bg-maroon-700' : 'bg-ivory-300',
         )}
       >
         <span
           className={cn(
-            'inline-block size-5 rounded-full bg-white shadow transition-transform',
+            'inline-block size-5 rounded-full bg-ivory-50 shadow transition-transform',
             checked ? 'translate-x-5.5' : 'translate-x-0.5',
           )}
         />

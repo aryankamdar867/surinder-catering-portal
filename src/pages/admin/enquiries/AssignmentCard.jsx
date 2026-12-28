@@ -38,11 +38,11 @@ export default function AssignmentCard({ enquiry, onChange }) {
       <CardBody className="space-y-3 text-sm">
         {current ? (
           <p className="flex items-start gap-2 text-ink-700">
-            <UserCheck className="mt-0.5 size-4 shrink-0 text-forest-700" aria-hidden="true" />
+            <UserCheck className="mt-0.5 size-4 shrink-0 text-maroon-700" aria-hidden="true" />
             <span>
               <span className="font-semibold text-ink-900">{current.full_name || current.email}</span>
               {enquiry.assigned_at && <span className="block text-xs text-ink-400">Since {formatDate(enquiry.assigned_at)}</span>}
-              {current.is_active === false && <span className="block text-xs font-medium text-burgundy-600">Deactivated – reassign this enquiry.</span>}
+              {current.is_active === false && <span className="block text-xs font-medium text-danger-600">Deactivated – reassign this enquiry.</span>}
             </span>
           </p>
         ) : (
@@ -59,7 +59,7 @@ export default function AssignmentCard({ enquiry, onChange }) {
               id="assign-salesperson"
               value={choice}
               onChange={(ev) => setChoice(ev.target.value)}
-              className="min-w-0 flex-1 rounded-xl border border-ivory-300 bg-white px-3 py-2 text-sm focus:border-forest-600 focus:outline-none focus:ring-4 focus:ring-forest-600/10"
+              className="min-w-0 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 py-2 text-sm focus:border-maroon-600 focus:outline-none focus:ring-4 focus:ring-maroon-600/10"
             >
               <option value="">Nobody</option>
               {(salespersons ?? []).map((s) => (

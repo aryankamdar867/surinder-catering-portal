@@ -94,7 +94,7 @@ export default function PackageQuotationPanel({ event, role, onChanged }) {
       <CardBody className="space-y-4 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={approval?.tone}>{approval?.label}</Badge>
-          {q.status === 'accepted' && <Badge tone="forest">Final</Badge>}
+          {q.status === 'accepted' && <Badge tone="success">Final</Badge>}
           {draft && current && <Badge>Revision {draft.version_number} in progress · customer has version {current.version_number}</Badge>}
         </div>
 
@@ -103,7 +103,7 @@ export default function PackageQuotationPanel({ event, role, onChanged }) {
             <span className="whitespace-pre-line">{q.review_message}</span>
           </Alert>
         )}
-        {draft && <p className="rounded-lg bg-burgundy-50 px-3 py-2 text-xs font-semibold tracking-wide text-burgundy-700">{TENTATIVE_TEXT}</p>}
+        {draft && <p className="rounded-lg bg-danger-50 px-3 py-2 text-xs font-semibold tracking-wide text-danger-700">{TENTATIVE_TEXT}</p>}
 
         {shown?.pricing_mode !== 'package' ? (
           <p className="text-ink-500">

@@ -58,7 +58,7 @@ export default function SalesDashboardPage() {
             const v = q?.versions?.find((x) => x.status === 'draft') ?? q?.versions?.find((x) => x.status === 'sent')
             return (
               <li key={e.id}>
-                <Link to={`/sales/enquiries/${e.id}`} className="block rounded-2xl border border-ivory-200 bg-white/80 p-4 shadow-card transition hover:border-forest-600 sm:p-5">
+                <Link to={`/sales/enquiries/${e.id}`} className="block rounded-2xl border border-ivory-200 bg-ivory-50 p-4 shadow-card transition hover:border-maroon-600/50 hover:shadow-card-hover sm:p-5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-ink-900">{e.contact_name}</span>
                     <span className="text-ink-400">·</span>
@@ -69,11 +69,11 @@ export default function SalesDashboardPage() {
                   </div>
                   <p className="mt-0.5 text-xs text-ink-400">{e.enquiry_number} · {EVENT_SOURCES[e.source]} · {e.functions.length} function{e.functions.length === 1 ? '' : 's'}</p>
                   <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-500">
-                    <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4 text-ink-400" aria-hidden="true" />{formatEventDate(e.event?.event_date)}</span>
-                    <span className="inline-flex items-center gap-1.5"><Users className="size-4 text-ink-400" aria-hidden="true" />{e.event?.guest_count?.toLocaleString('en-IN')} guests</span>
+                    <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4 text-gold-600" aria-hidden="true" />{formatEventDate(e.event?.event_date)}</span>
+                    <span className="inline-flex items-center gap-1.5"><Users className="size-4 text-gold-600" aria-hidden="true" />{e.event?.guest_count?.toLocaleString('en-IN')} guests</span>
                     {v && !v.pricing_pending && <span className="font-semibold text-ink-900">{formatCurrency(v.total_amount)}</span>}
                   </div>
-                  {q?.review_message && ['changes_requested', 'rejected'].includes(q.approval_status) && <p className="mt-2 line-clamp-2 text-sm text-burgundy-700">Owner: “{q.review_message}”</p>}
+                  {q?.review_message && ['changes_requested', 'rejected'].includes(q.approval_status) && <p className="mt-2 line-clamp-2 text-sm text-danger-700">Owner: “{q.review_message}”</p>}
                 </Link>
               </li>
             )

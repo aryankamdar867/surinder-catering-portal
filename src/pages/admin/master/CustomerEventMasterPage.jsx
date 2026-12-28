@@ -54,7 +54,7 @@ function SortHeader({ sortKey, label, view, onSort }) {
   const Icon = !active ? ArrowUpDown : view.dir === 'asc' ? ArrowUp : ArrowDown
   return (
     <th scope="col" aria-sort={active ? (view.dir === 'asc' ? 'ascending' : 'descending') : undefined} className="px-4 py-3 font-semibold">
-      <button type="button" onClick={() => onSort(sortKey)} className="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-forest-900">
+      <button type="button" onClick={() => onSort(sortKey)} className="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-maroon-900">
         {label}
         <Icon className={cn('size-3.5', !active && 'opacity-40')} aria-hidden="true" />
       </button>
@@ -67,9 +67,9 @@ function MasterRow({ row, search }) {
   const record = `/admin/master/${customer.id}`
   const state = { search }
   return (
-    <tr className="border-t border-ivory-200 align-top hover:bg-ivory-50">
+    <tr className="border-t border-ivory-200 align-top transition-colors hover:bg-maroon-50/50">
       <td className="max-w-64 px-4 py-3">
-        <Link to={record} state={state} className="font-semibold text-forest-800 hover:underline">
+        <Link to={record} state={state} className="font-semibold text-maroon-800 hover:underline">
           {customer.full_name || customer.email}
         </Link>
         <span className="block truncate text-xs text-ink-500" title={customer.email}>{customer.email}</span>

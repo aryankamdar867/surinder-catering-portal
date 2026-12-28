@@ -19,13 +19,13 @@ function EnquiryCard({ userId }) {
     <Card className="lg:col-start-1">
       <CardBody className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-maroon-50 text-maroon-700">
             <CalendarPlus className="size-5" aria-hidden="true" />
           </span>
           {latest ? (
             <div className="min-w-0">
               <h2 className="font-sans text-base font-semibold tracking-normal text-ink-900">Your latest enquiry</h2>
-              <Link to={`/account/enquiries/${latest.id}`} className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-ink-500 hover:text-forest-700">
+              <Link to={`/account/enquiries/${latest.id}`} className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-ink-500 hover:text-maroon-700">
                 <span className="truncate">
                   {eventTitle(latest.event)} · {formatEventDate(latest.event?.event_date)}
                 </span>
@@ -71,10 +71,10 @@ export default function CustomerDashboardPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         {missing.length > 0 ? (
           <Card className="overflow-hidden">
-            <div className="flex flex-col gap-5 bg-gradient-to-br from-forest-800 to-forest-900 p-6 text-ivory-50 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div className="flex flex-col gap-5 border-b-2 border-gold-500/60 bg-maroon-800 p-6 text-ivory-50 sm:flex-row sm:items-center sm:justify-between sm:p-8">
               <div>
                 <h2 className="text-3xl font-semibold">Complete your profile</h2>
-                <p className="mt-2 max-w-md text-sm text-ivory-200/80">
+                <p className="mt-2 max-w-md text-sm text-ivory-200/85">
                   Add your {missing.join(' and ')} so our team can reach you and prepare quotations faster.
                 </p>
               </div>
@@ -87,7 +87,7 @@ export default function CustomerDashboardPage() {
         ) : (
           <Card>
             <CardBody className="py-8">
-              <h2 className="text-3xl font-semibold text-forest-900">Your profile is complete</h2>
+              <h2 className="text-3xl font-semibold text-maroon-800">Your profile is complete</h2>
               <p className="mt-2 text-sm text-ink-500">
                 Thank you. We have everything we need to get in touch about your events.
               </p>

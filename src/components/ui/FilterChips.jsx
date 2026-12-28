@@ -8,7 +8,7 @@ export function FilterChip({ active, onClick, children }) {
       onClick={onClick}
       className={cn(
         'shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition',
-        active ? 'border-forest-700 bg-forest-800 text-ivory-50' : 'border-ivory-300 bg-white text-ink-700 hover:border-forest-600',
+        active ? 'border-maroon-700 bg-maroon-800 text-ivory-50' : 'border-ivory-300 bg-ivory-50 text-ink-700 hover:border-maroon-600',
       )}
     >
       {children}

@@ -4,15 +4,15 @@ import { Bell, CalendarClock, CircleCheck, CircleX, ClipboardCheck, ClipboardLis
 // public.notifications.type in supabase/migrations/20261120090000_core_schema.sql
 // (extended in 20261204090000_quotation_negotiation.sql).
 export const NOTIFICATION_TYPES = {
-  enquiry_submitted: { icon: Inbox, tone: 'forest' },
+  enquiry_submitted: { icon: Inbox, tone: 'maroon' },
   enquiry_status_changed: { icon: ClipboardList, tone: 'gold' },
-  quotation_sent: { icon: FileText, tone: 'forest' },
+  quotation_sent: { icon: FileText, tone: 'maroon' },
   quotation_revised: { icon: FilePen, tone: 'gold' },
-  quotation_accepted: { icon: CircleCheck, tone: 'forest' },
-  quotation_rejected: { icon: CircleX, tone: 'burgundy' },
+  quotation_accepted: { icon: CircleCheck, tone: 'success' },
+  quotation_rejected: { icon: CircleX, tone: 'danger' },
   quotation_negotiation: { icon: HandCoins, tone: 'gold' },
   quotation_review: { icon: ClipboardCheck, tone: 'gold' },
-  payment_recorded: { icon: IndianRupee, tone: 'forest' },
+  payment_recorded: { icon: IndianRupee, tone: 'success' },
   event_reminder: { icon: CalendarClock, tone: 'gold' },
   general: { icon: Bell, tone: 'neutral' },
 }

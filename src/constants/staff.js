@@ -3,7 +3,7 @@
 //   audit_log.action values written by its triggers and functions (same migration)
 
 export const STAFF_ROLES = {
-  admin: { label: 'Admin', tone: 'forest' },
+  admin: { label: 'Admin', tone: 'maroon' },
   salesperson: { label: 'Salesperson', tone: 'gold' },
 }
 

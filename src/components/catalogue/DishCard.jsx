@@ -16,8 +16,8 @@ export default function DishCard({ dish, action, selected = false }) {
   return (
     <li
       className={cn(
-        'flex flex-col overflow-hidden rounded-2xl border bg-white shadow-card transition',
-        selected ? 'border-forest-600 ring-2 ring-forest-600/20' : 'border-ivory-200',
+        'flex flex-col overflow-hidden rounded-2xl border bg-ivory-50 shadow-card transition',
+        selected ? 'border-maroon-600 ring-2 ring-maroon-600/20' : 'border-ivory-200',
         !dish.is_available && 'opacity-60',
       )}
     >
@@ -25,7 +25,7 @@ export default function DishCard({ dish, action, selected = false }) {
         <DishImage path={dish.image_path} alt={dish.name} className="aspect-[4/3] w-full" />
         {dish.tier === 'premium' && <Badge tone="gold" className="absolute left-3 top-3 bg-ivory-50">Premium</Badge>}
         {!dish.is_available && (
-          <Badge tone="burgundy" className="absolute right-3 top-3 bg-ivory-50">
+          <Badge tone="danger" className="absolute right-3 top-3 bg-ivory-50">
             Currently unavailable
           </Badge>
         )}
@@ -46,7 +46,7 @@ export default function DishCard({ dish, action, selected = false }) {
         {extraLabels.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {extraLabels.map((l) => (
-              <Badge key={l} tone="forest">
+              <Badge key={l} tone="maroon">
                 {DIETARY_LABELS[l]}
               </Badge>
             ))}
@@ -61,7 +61,7 @@ export default function DishCard({ dish, action, selected = false }) {
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           {hasPrice(dish.price) ? (
             <p className="text-sm">
-              <span className="text-lg font-semibold text-forest-800">{formatCurrency(dish.price)}</span>{' '}
+              <span className="text-lg font-semibold text-maroon-800">{formatCurrency(dish.price)}</span>{' '}
               <span className="text-ink-400">{PRICING_UNITS[dish.pricing_unit]}</span>
             </p>
           ) : (

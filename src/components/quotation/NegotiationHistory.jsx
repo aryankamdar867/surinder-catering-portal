@@ -30,7 +30,7 @@ export function NegotiationTimeline({ quotation, viewer }) {
           <span
             className={cn(
               'absolute -left-[1.6rem] top-1 size-2.5 rounded-full ring-4 ring-white',
-              entry.actor_role === 'customer' ? 'bg-gold-600' : 'bg-forest-600',
+              entry.actor_role === 'customer' ? 'bg-gold-600' : 'bg-maroon-600',
             )}
             aria-hidden="true"
           />

@@ -7,7 +7,7 @@ import { emailQuotation, resendQuotationEmail } from '@/services/quotationServic
 import { formatDateTime } from '@/utils/format.js'
 
 function Row({ icon: Icon, tone, label, children, action }) {
-  const color = { good: 'text-forest-700', bad: 'text-burgundy-700', muted: 'text-ink-400' }[tone]
+  const color = { good: 'text-maroon-700', bad: 'text-danger-700', muted: 'text-ink-400' }[tone]
   return (
     <div className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
       <Icon className={`size-5 shrink-0 ${color}`} aria-hidden="true" />

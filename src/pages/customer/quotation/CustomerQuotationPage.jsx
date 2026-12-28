@@ -182,7 +182,7 @@ export default function CustomerQuotationPage() {
             <Card className="lg:sticky lg:top-24 lg:self-start">
               <CardHeader title="Total" />
               <CardBody className="space-y-4">
-                <p className="font-display text-4xl font-semibold text-forest-900">{formatCurrency(version.total_amount)}</p>
+                <p className="font-display text-4xl font-semibold text-maroon-900">{formatCurrency(version.total_amount)}</p>
                 {Number(version.advance_amount) > 0 && (
                   <p className="text-sm text-ink-500">
                     Advance {formatCurrency(version.advance_amount)} · balance {formatCurrency(version.balance_amount)}
@@ -212,7 +212,7 @@ export default function CustomerQuotationPage() {
 
           {earlier.length > 0 && (
             <details className="group mt-6">
-              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-forest-700 [&::-webkit-details-marker]:hidden">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-maroon-700 [&::-webkit-details-marker]:hidden">
                 Earlier versions ({earlier.length})
                 <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden="true" />
               </summary>

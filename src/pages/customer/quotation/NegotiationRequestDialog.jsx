@@ -88,7 +88,7 @@ export default function NegotiationRequestDialog({ quotation, version, onClose, 
                 <Checkbox key={type} label={label} hint={hint} checked={form.types.includes(type)} onChange={toggle(type)} />
               ))}
             </div>
-            {errors.types && <p className="mt-1.5 text-xs font-medium text-burgundy-600">{errors.types}</p>}
+            {errors.types && <p className="mt-1.5 text-xs font-medium text-danger-600">{errors.types}</p>}
           </fieldset>
           {form.types.includes('guests') && (
             <Field label="New number of guests" inputMode="numeric" value={form.guests} onChange={set('guests')} error={errors.guests} />

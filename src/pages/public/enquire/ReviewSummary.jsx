@@ -5,7 +5,7 @@ import { formatEventDate, formatTime } from '@/utils/dates.js'
 
 function EditButton({ onClick, label, text = 'Edit' }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium pointer-coarse:min-h-11 text-forest-700 hover:bg-forest-50 hover:text-forest-900" aria-label={label}>
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium pointer-coarse:min-h-11 text-maroon-700 hover:bg-maroon-50 hover:text-maroon-900" aria-label={label}>
       <Pencil className="size-3.5" aria-hidden="true" />
       {text}
     </button>

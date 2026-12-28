@@ -80,7 +80,7 @@ export default function ReviewStep({ draft, menu, onEdit, whatsapp }) {
               </ul>
               <p className="mt-4 flex justify-between border-t border-ivory-200 pt-4 text-sm">
                 <span className="font-medium text-ink-700">Estimated menu total</span>
-                <span className="text-lg font-semibold text-forest-800">{estimateAmount(estimateTotal(draft.dishes, dishById))}</span>
+                <span className="text-lg font-semibold text-maroon-800">{estimateAmount(estimateTotal(draft.dishes, dishById))}</span>
               </p>
               {estimateNote(estimateTotal(draft.dishes, dishById)) && (
                 <p className="mt-1 text-xs text-ink-500">{estimateNote(estimateTotal(draft.dishes, dishById))}</p>

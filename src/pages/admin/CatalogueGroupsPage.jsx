@@ -147,7 +147,7 @@ function GroupCard({ group, items, counts, onChange }) {
             No {group.title.toLowerCase()} yet.
           </p>
         ) : (
-          <ul className="divide-y divide-ivory-200 rounded-xl border border-ivory-200 bg-white" aria-label={group.title}>
+          <ul className="divide-y divide-ivory-200 rounded-xl border border-ivory-200 bg-ivory-50" aria-label={group.title}>
             {items.map((item) => {
               const used = counts[item.id] ?? 0
               if (editingId === item.id) {
@@ -197,7 +197,7 @@ function GroupCard({ group, items, counts, onChange }) {
                     title={used > 0 ? `Used by ${used} ${used === 1 ? 'dish' : 'dishes'} – hide it instead` : undefined}
                     onClick={() => setToDelete(item)}
                     aria-label={used > 0 ? `${item.name} is in use and can't be deleted` : `Delete ${item.name}`}
-                    className="text-burgundy-600 hover:bg-burgundy-50"
+                    className="text-danger-600 hover:bg-danger-50"
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
                   </Button>

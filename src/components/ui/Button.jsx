@@ -3,11 +3,11 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/utils/cn.js'
 
 const variants = {
-  primary: 'bg-forest-800 text-ivory-50 hover:bg-forest-700 shadow-sm',
-  secondary: 'bg-ivory-50 text-forest-800 border border-ivory-300 hover:border-forest-600 hover:bg-white',
-  accent: 'bg-burgundy-600 text-ivory-50 hover:bg-burgundy-700 shadow-sm',
-  ghost: 'text-forest-800 hover:bg-forest-50',
-  danger: 'bg-burgundy-50 text-burgundy-700 hover:bg-burgundy-600 hover:text-ivory-50',
+  primary: 'bg-maroon-800 text-ivory-50 hover:bg-maroon-700 shadow-sm shadow-maroon-900/15 hover:shadow-md hover:shadow-maroon-900/15',
+  secondary: 'bg-ivory-50 text-maroon-800 border border-ivory-300 hover:border-maroon-700 hover:bg-maroon-50',
+  accent: 'bg-gold-500 text-maroon-900 hover:bg-gold-400 shadow-sm shadow-gold-700/15',
+  ghost: 'text-maroon-800 hover:bg-maroon-50',
+  danger: 'bg-danger-50 text-danger-700 hover:bg-danger-600 hover:text-ivory-50',
 }
 
 const sizes = {
@@ -32,7 +32,7 @@ export default function Button({
 }) {
   const classes = cn(
     'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold tracking-wide',
-    'transition-colors duration-200 disabled:pointer-events-none disabled:opacity-50',
+    'transition-[color,background-color,border-color,box-shadow] duration-200 disabled:pointer-events-none disabled:opacity-50',
     variants[variant],
     sizes[size],
     className,

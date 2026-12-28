@@ -9,7 +9,7 @@ export default function Logo({ className, light = false, compact = false }) {
         className={cn(
           'grid shrink-0 place-items-center rounded-xl font-display font-semibold',
           compact ? 'size-9 text-base sm:size-10 sm:text-lg' : 'size-10 text-lg',
-          light ? 'bg-ivory-50 text-forest-800' : 'bg-forest-800 text-gold-300',
+          light ? 'bg-ivory-50 text-maroon-800 ring-1 ring-gold-500/60' : 'bg-maroon-800 text-gold-300 ring-1 ring-gold-500/40',
         )}
       >
         SC
@@ -19,7 +19,7 @@ export default function Logo({ className, light = false, compact = false }) {
           className={cn(
             'block whitespace-nowrap font-display font-semibold',
             compact ? 'text-base sm:text-xl' : 'text-xl',
-            light ? 'text-ivory-50' : 'text-forest-900',
+            light ? 'text-ivory-50' : 'text-maroon-800',
           )}
         >
           Surinder Caterers

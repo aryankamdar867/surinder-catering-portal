@@ -1,7 +1,7 @@
 import Field from '@/components/ui/Field.jsx'
 import { EVENT_TYPES, SERVICE_TYPES } from '@/constants/enquiry.js'
 
-const selectClass = 'block w-full rounded-xl border border-ivory-300 bg-white px-4 py-3 text-sm text-ink-900 focus:border-forest-600 focus:outline-none focus:ring-4 focus:ring-forest-600/10'
+const selectClass = 'block w-full rounded-xl border border-ivory-300 bg-ivory-50 px-4 py-3 text-sm text-ink-900 focus:border-maroon-600 focus:outline-none focus:ring-4 focus:ring-maroon-600/10'
 
 /** Event-level details shared by every function: type, location, service style, dietary needs, instructions. */
 export default function EventDetailsFields({ value, onChange, errors = {} }) {
@@ -14,7 +14,7 @@ export default function EventDetailsFields({ value, onChange, errors = {} }) {
           <option value="">Choose…</option>
           {Object.entries(EVENT_TYPES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
         </select>
-        {errors.event_type && <p className="text-xs font-medium text-burgundy-600">{errors.event_type}</p>}
+        {errors.event_type && <p className="text-xs font-medium text-danger-600">{errors.event_type}</p>}
       </div>
       {value.event_type === 'other' ? (
         <Field label="Describe the event" maxLength={80} value={value.event_type_other} onChange={set('event_type_other')} error={errors.event_type_other} />

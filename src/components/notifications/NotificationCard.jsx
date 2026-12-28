@@ -21,10 +21,10 @@ export default function NotificationCard({ notification: n, onFollow, onToggleRe
       data-unread={unread}
       className={cn(
         'relative flex gap-3.5 overflow-hidden rounded-2xl border p-4 transition-colors sm:gap-5 sm:p-6',
-        unread ? 'border-gold-500/40 bg-gold-300/20 shadow-card' : 'border-ivory-200 bg-white',
+        unread ? 'border-gold-400/60 bg-gold-50 shadow-card' : 'border-ivory-200 bg-ivory-50',
       )}
     >
-      {unread && <span className="absolute inset-y-0 left-0 w-1 bg-burgundy-600" aria-hidden="true" />}
+      {unread && <span className="absolute inset-y-0 left-0 w-1 bg-gold-500" aria-hidden="true" />}
       <NotificationIcon type={n.type} className="size-10 sm:size-12" />
 
       <div className="min-w-0 flex-1">
@@ -38,7 +38,7 @@ export default function NotificationCard({ notification: n, onFollow, onToggleRe
             {n.title}
           </h3>
           {unread && (
-            <span className="mt-0.5 shrink-0 rounded-full bg-burgundy-600 px-2.5 py-0.5 text-xs font-semibold text-ivory-50">Unread</span>
+            <span className="mt-0.5 shrink-0 rounded-full bg-maroon-800 px-2.5 py-0.5 text-xs font-semibold text-ivory-50">Unread</span>
           )}
         </div>
 
@@ -62,7 +62,7 @@ export default function NotificationCard({ notification: n, onFollow, onToggleRe
             <span className="sr-only">: {n.title}</span>
           </Button>
           {onDelete && (
-            <Button variant="ghost" size="sm" onClick={() => onDelete(n)} className="text-ink-500 hover:bg-burgundy-50 hover:text-burgundy-700">
+            <Button variant="ghost" size="sm" onClick={() => onDelete(n)} className="text-ink-500 hover:bg-danger-50 hover:text-danger-700">
               <Trash2 className="size-4" aria-hidden="true" />
               Delete
               <span className="sr-only">: {n.title}</span>

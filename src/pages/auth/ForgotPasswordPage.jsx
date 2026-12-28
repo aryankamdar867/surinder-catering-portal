@@ -34,10 +34,10 @@ export default function ForgotPasswordPage() {
   if (sentTo) {
     return (
       <div className="text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-forest-50 text-forest-700">
+        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-maroon-50 text-maroon-700">
           <MailCheck className="size-6" aria-hidden="true" />
         </span>
-        <h1 className="mt-5 text-4xl font-semibold text-forest-900">Check your email</h1>
+        <h1 className="mt-5 text-4xl font-semibold text-maroon-800">Check your email</h1>
         <p className="mt-3 text-ink-500">
           If an account exists for <strong className="text-ink-900">{sentTo}</strong>, we&rsquo;ve sent a link to
           reset your password. Open it on this device and browser.
@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
       </form>
       <p className="mt-8 text-center text-sm text-ink-500">
         Remembered it?{' '}
-        <Link to="/login" className="font-semibold text-forest-700 hover:text-forest-900">
+        <Link to="/login" className="font-semibold text-maroon-700 hover:text-maroon-900">
           Sign in
         </Link>
       </p>

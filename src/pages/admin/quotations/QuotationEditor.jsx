@@ -105,8 +105,8 @@ function validate(form, { forSend }) {
 
 const inputClass = (error) =>
   cn(
-    'block w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-4',
-    error ? 'border-burgundy-500 focus:ring-burgundy-500/10' : 'border-ivory-300 focus:border-forest-600 focus:ring-forest-600/10',
+    'block w-full rounded-lg border bg-ivory-50 px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-4',
+    error ? 'border-danger-500 focus:ring-danger-500/10' : 'border-ivory-300 focus:border-maroon-600 focus:ring-maroon-600/10',
   )
 
 function ItemRow({ item, index, count, perPerson, error, onChange, onRemove, onMove }) {
@@ -173,7 +173,7 @@ function ItemRow({ item, index, count, perPerson, error, onChange, onRemove, onM
           <Button variant="ghost" size="sm" className="px-2" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${item.dish_name || 'item'} down`}>
             <ArrowDown className="size-4" aria-hidden="true" />
           </Button>
-          <Button variant="ghost" size="sm" className="px-2 text-burgundy-600 hover:bg-burgundy-50" onClick={onRemove} aria-label={`Remove ${item.dish_name || 'item'}`}>
+          <Button variant="ghost" size="sm" className="px-2 text-danger-600 hover:bg-danger-50" onClick={onRemove} aria-label={`Remove ${item.dish_name || 'item'}`}>
             <Trash2 className="size-4" aria-hidden="true" />
           </Button>
         </div>
@@ -188,7 +188,7 @@ function ItemRow({ item, index, count, perPerson, error, onChange, onRemove, onM
           onChange={(e) => onChange({ category_name: e.target.value })}
         />
       )}
-      {error && <p className="mt-1 text-xs font-medium text-burgundy-600">{error}</p>}
+      {error && <p className="mt-1 text-xs font-medium text-danger-600">{error}</p>}
     </li>
   )
 }
@@ -352,8 +352,8 @@ export default function QuotationEditor({ quotation, version, dishes, request, i
                 <label
                   key={value}
                   className={cn(
-                    'flex cursor-pointer gap-3 rounded-xl border p-4 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-forest-600/10',
-                    form.pricing_mode === value ? 'border-forest-600 bg-forest-50' : 'border-ivory-300 bg-white hover:border-forest-600',
+                    'flex cursor-pointer gap-3 rounded-xl border p-4 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-maroon-600/10',
+                    form.pricing_mode === value ? 'border-maroon-600 bg-maroon-50' : 'border-ivory-300 bg-ivory-50 hover:border-maroon-600',
                   )}
                 >
                   <input
@@ -362,7 +362,7 @@ export default function QuotationEditor({ quotation, version, dishes, request, i
                     value={value}
                     checked={form.pricing_mode === value}
                     onChange={set('pricing_mode')}
-                    className="mt-1 accent-forest-700"
+                    className="mt-1 accent-maroon-700"
                   />
                   <span>
                     <span className="block text-sm font-semibold text-ink-900">{label}</span>
@@ -420,7 +420,7 @@ export default function QuotationEditor({ quotation, version, dishes, request, i
                 </ul>
               </div>
             ) : (
-              <p className={cn('rounded-xl border border-dashed px-4 py-6 text-center text-sm', errors.items ? 'border-burgundy-500 text-burgundy-600' : 'border-ivory-300 text-ink-500')}>
+              <p className={cn('rounded-xl border border-dashed px-4 py-6 text-center text-sm', errors.items ? 'border-danger-500 text-danger-600' : 'border-ivory-300 text-ink-500')}>
                 {errors.items ?? 'No items yet. Search the menu below or add a custom item.'}
               </p>
             )}
@@ -462,14 +462,14 @@ export default function QuotationEditor({ quotation, version, dishes, request, i
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-auto shrink-0 px-2 text-burgundy-600 hover:bg-burgundy-50"
+                      className="h-auto shrink-0 px-2 text-danger-600 hover:bg-danger-50"
                       onClick={() => setForm((f) => ({ ...f, additional_charges: f.additional_charges.filter((x) => x.key !== c.key) }))}
                       aria-label={`Remove ${c.label || 'charge'}`}
                     >
                       <X className="size-4" aria-hidden="true" />
                     </Button>
                   </div>
-                  {errors[`charge:${c.key}`] && <p className="mt-1 text-xs font-medium text-burgundy-600">{errors[`charge:${c.key}`]}</p>}
+                  {errors[`charge:${c.key}`] && <p className="mt-1 text-xs font-medium text-danger-600">{errors[`charge:${c.key}`]}</p>}
                 </div>
               ))}
               {form.additional_charges.length < 20 && (
@@ -583,7 +583,7 @@ export default function QuotationEditor({ quotation, version, dishes, request, i
                 <p className="font-semibold text-ink-900">Customer's request</p>
                 <p className="text-ink-700">{requestSummary(request)}</p>
                 {meets ? (
-                  <p className="font-medium text-forest-700">This revision meets it.</p>
+                  <p className="font-medium text-maroon-700">This revision meets it.</p>
                 ) : (
                   <>
                     <p className="text-ink-700">This revision doesn't meet it, so it goes out as a counter-offer.</p>
@@ -612,7 +612,7 @@ export default function QuotationEditor({ quotation, version, dishes, request, i
                 size="md"
                 disabled={dirty || Boolean(busy)}
               />
-              <Button variant="ghost" className="text-burgundy-600 hover:bg-burgundy-50" onClick={() => setConfirm('discard')} disabled={Boolean(busy)}>
+              <Button variant="ghost" className="text-danger-600 hover:bg-danger-50" onClick={() => setConfirm('discard')} disabled={Boolean(busy)}>
                 <Trash2 className="size-4" aria-hidden="true" />
                 {quotation.status === 'draft' ? 'Delete quotation' : 'Discard revision'}
               </Button>
@@ -649,7 +649,7 @@ export default function QuotationEditor({ quotation, version, dishes, request, i
                         checked={decision === value}
                         disabled={disabled}
                         onChange={() => setChoice(value)}
-                        className="accent-forest-700"
+                        className="accent-maroon-700"
                       />
                       {label}
                     </label>

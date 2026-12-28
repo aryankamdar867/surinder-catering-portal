@@ -61,9 +61,9 @@ export default function SalesEnquiryPage() {
       />
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <EnquiryStatusBadge status={event.status} />
-        {event.status === 'confirmed' && <Badge tone="forest">Final</Badge>}
-        <a href={`tel:${event.contact_phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:underline"><Phone className="size-4" aria-hidden="true" />{event.contact_phone}</a>
-        {event.contact_email && <a href={`mailto:${event.contact_email}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:underline"><Mail className="size-4" aria-hidden="true" />{event.contact_email}</a>}
+        {event.status === 'confirmed' && <Badge tone="success">Final</Badge>}
+        <a href={`tel:${event.contact_phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline"><Phone className="size-4" aria-hidden="true" />{event.contact_phone}</a>
+        {event.contact_email && <a href={`mailto:${event.contact_email}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon-700 hover:underline"><Mail className="size-4" aria-hidden="true" />{event.contact_email}</a>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">

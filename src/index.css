@@ -1,48 +1,71 @@
 @import 'tailwindcss';
 
 /*
- * Surinder Caterers design tokens.
- * Warm ivory grounds, deep forest green primary, burgundy + antique gold accents.
- * Usage examples: bg-ivory-50, text-forest-800, border-ivory-200, font-display.
+ * Surinder Caterers design tokens — Maroon, Beige & Champagne Gold.
+ *
+ *   Deep Maroon     #541D25  maroon-800  sidebars, primary buttons, key headings
+ *   Muted Maroon    #74343A  maroon-700  hover states, links, secondary emphasis
+ *   Warm Beige      #F5EBDD  ivory-100   page backgrounds, subtle fills
+ *   Sand Beige      #E8D8C2  ivory-200   borders, dividers, quiet fills
+ *   Champagne Gold  #C5A46D  gold-500    highlights, icons, accents (use sparingly)
+ *   Ivory           #FFFDF9  ivory-50    cards, panels, content sections
+ *
+ * All text colours below are ≥ 4.5:1 (WCAG AA) on ivory-50 and ivory-100.
+ * Usage examples: bg-ivory-50, text-maroon-800, border-ivory-200, font-display.
  */
 @theme {
   --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 
-  --color-ivory-50: #fdfbf6;
-  --color-ivory-100: #f8f3e8;
-  --color-ivory-200: #efe6d2;
-  --color-ivory-300: #e2d5b8;
+  /* Grounds: ivory surfaces on a warm beige page. */
+  --color-ivory-50: #fffdf9;
+  --color-ivory-100: #f5ebdd;
+  --color-ivory-200: #e8d8c2;
+  --color-ivory-300: #d8c2a2;
 
-  --color-forest-50: #eef5f0;
-  --color-forest-100: #d9e8de;
-  --color-forest-500: #357457;
-  --color-forest-600: #2a6249;
-  --color-forest-700: #1f4d3a;
-  --color-forest-800: #173b2c;
-  --color-forest-900: #0f2a1f;
+  /* Brand primary. */
+  --color-maroon-50: #f9f1ef;
+  --color-maroon-100: #f0dfdb;
+  --color-maroon-200: #e0c3bf;
+  --color-maroon-500: #9a5a61;
+  --color-maroon-600: #8a4850;
+  --color-maroon-700: #74343a;
+  --color-maroon-800: #541d25;
+  --color-maroon-900: #3d141a;
 
-  --color-burgundy-50: #f9eef0;
-  --color-burgundy-500: #93303f;
-  --color-burgundy-600: #7a2333;
-  --color-burgundy-700: #621b29;
+  /* Champagne gold. gold-600/700 are the text-safe shades (≥ 4.5:1 on ivory and beige). */
+  --color-gold-50: #fbf6ec;
+  --color-gold-100: #f1e7d3;
+  --color-gold-300: #e8d5ae;
+  --color-gold-400: #d3b985;
+  --color-gold-500: #c5a46d;
+  --color-gold-600: #7a5a28;
+  --color-gold-700: #5f451d;
 
-  --color-gold-300: #e9d8b4;
-  --color-gold-500: #b8893a;
-  /* gold-600 is used for text: ≥ 4.5:1 on ivory, white and gold-tinted badges. */
-  --color-gold-600: #7f5b24;
+  /* Errors, destructive actions and declined states: a brick red kept distinct from the maroon brand. */
+  --color-danger-50: #fbece9;
+  --color-danger-500: #b8402e;
+  --color-danger-600: #a3301f;
+  --color-danger-700: #86261a;
 
-  /* Veg / non-veg food marks only: clearer than the brand green and burgundy. */
+  /* Confirmed / accepted / active states: a muted sage, so success never reads like the maroon brand. */
+  --color-success-50: #ecf2ea;
+  --color-success-100: #d6e3d3;
+  --color-success-600: #3d6b47;
+  --color-success-700: #2e5a39;
+
+  /* Veg / non-veg food marks only: clearer than the brand and status colours. */
   --color-veg: #0a8a2a;
   --color-nonveg: #d81e1e;
 
-  --color-ink-900: #1d1a16;
-  --color-ink-700: #3d3832;
-  /* Text greys: both ≥ 4.5:1 (WCAG AA) on ivory-50/100, white and forest-50. */
-  --color-ink-500: #5b544a;
-  --color-ink-400: #70685d;
+  /* Warm neutrals for text. */
+  --color-ink-900: #241a1b;
+  --color-ink-700: #463a38;
+  --color-ink-500: #5e524d;
+  --color-ink-400: #6d605a;
 
-  --shadow-card: 0 1px 2px rgb(29 26 22 / 0.04), 0 8px 24px -12px rgb(29 26 22 / 0.12);
+  --shadow-card: 0 1px 2px rgb(84 29 37 / 0.04), 0 10px 28px -16px rgb(84 29 37 / 0.16);
+  --shadow-card-hover: 0 2px 4px rgb(84 29 37 / 0.05), 0 16px 36px -18px rgb(84 29 37 / 0.24);
 
   /* Entry animation: a short slide only. Content is fully opaque from the first frame, so it is
      readable immediately; reduced-motion turns it off (below). */
@@ -65,7 +88,7 @@
   }
 
   body {
-    @apply bg-ivory-50 font-sans text-ink-900;
+    @apply bg-ivory-100 font-sans text-ink-900;
   }
 
   h1,
@@ -74,13 +97,17 @@
     @apply font-display tracking-tight;
   }
 
+  ::selection {
+    @apply bg-maroon-800 text-ivory-50;
+  }
+
   /* Keep the page behind a full-height dialog from scrolling. */
   html:has(dialog[data-lock-scroll][open]) {
     overflow: hidden;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-forest-600;
+    @apply outline-2 outline-offset-2 outline-maroon-600;
   }
 }
 
