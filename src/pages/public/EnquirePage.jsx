@@ -19,8 +19,10 @@ import { getPublicCatalogue } from '@/services/packageService.js'
 import { addToIsoDate, formatEventDate, todayInIndia } from '@/utils/dates.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { emptyEventDetails, newFunction, nextFunction, validateEventDetails, validateFunctionBasics, validateFunctionPackages } from '@/utils/eventForm.js'
+import { newPlannerState } from '@/utils/menuPlan.js'
 import { eventEstimate } from '@/utils/pricing.js'
 import { validateEmail } from '@/utils/validation.js'
+import AiMenuPlanner from './enquire/AiMenuPlanner.jsx'
 import EnquiryProgress from './enquire/EnquiryProgress.jsx'
 import { EstimateBottomBar, EstimateSidePanel } from './enquire/EstimatePanel.jsx'
 import ReviewSummary from './enquire/ReviewSummary.jsx'
@@ -61,6 +63,8 @@ export default function EnquirePage() {
   const [submitting, setSubmitting] = useState(false)
   const [failure, setFailure] = useState(null)
   const [done, setDone] = useState(null)
+  // AI Menu Planner state per function (by fn.key), kept here so it survives step changes.
+  const [plans, setPlans] = useState({})
   // One key per enquiry: a double click or a retry after a timeout can't create a duplicate.
   const [idempotencyKey] = useState(() => crypto.randomUUID())
   const formRef = useRef(null)
@@ -105,6 +109,8 @@ export default function EnquirePage() {
   const shown = attempted[step] ? errorsFor(step) : {}
   const estimate = eventEstimate(functions, catalogue)
   const updateFn = (i, fn) => setFunctions((fs) => fs.map((f, j) => (j === i ? fn : f)))
+  const planFor = (key) => plans[key] ?? newPlannerState()
+  const setPlan = (key) => (patch) => setPlans((p) => ({ ...p, [key]: { ...(p[key] ?? newPlannerState()), ...patch } }))
 
   function goTo(i) {
     if (step === LAST && i !== LAST) setCaptcha('') // the widget unmounts; a new token is needed
@@ -227,7 +233,25 @@ export default function EnquirePage() {
                     <FunctionHeading fn={fn} index={i} />
                     <p className="mt-0.5 text-sm text-ink-500">{fnSummary(fn)}</p>
                   </div>
-                  <PackageChooser fn={fn} catalogue={catalogue} errors={shown.functions?.[i]} onChange={(next) => updateFn(i, next)} />
+                  <PackageChooser
+                    fn={fn}
+                    catalogue={catalogue}
+                    errors={shown.functions?.[i]}
+                    onChange={(next) => updateFn(i, next)}
+                    menuTools={
+                      fn.package_id && (
+                        <AiMenuPlanner
+                          fn={fn}
+                          pkg={catalogue.packages.find((p) => p.id === fn.package_id)}
+                          details={details}
+                          catalogue={catalogue}
+                          state={planFor(fn.key)}
+                          setState={setPlan(fn.key)}
+                          onApply={(dishes) => updateFn(i, { ...fn, dishes })}
+                        />
+                      )
+                    }
+                  />
                   <FunctionEstimateLine estimate={estimate.parts[i]} />
                 </CardBody>
               </Card>

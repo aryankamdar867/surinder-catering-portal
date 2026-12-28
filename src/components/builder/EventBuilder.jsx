@@ -134,8 +134,11 @@ export function FunctionBasics({ fn, catalogue, staff = false, minDate, minGuest
   )
 }
 
-/** Package cards and, once one is chosen, its menu. */
-export function PackageChooser({ fn, catalogue, errors = {}, onChange }) {
+/**
+ * Package cards and, once one is chosen, its menu. `menuTools` (optional) renders above the
+ * dish list: the public enquiry form puts its AI Menu Planner there; staff forms pass nothing.
+ */
+export function PackageChooser({ fn, catalogue, errors = {}, onChange, menuTools = null }) {
   const set = (patch) => onChange({ ...fn, ...patch })
   const pkg = catalogue.packages.find((p) => p.id === fn.package_id)
   const errorId = fieldId(fn, 'package-error')
@@ -177,6 +180,7 @@ export function PackageChooser({ fn, catalogue, errors = {}, onChange }) {
             {pkg.is_custom ? 'Choose your dishes' : `${pkg.name} menu – choose your dishes`}
             <span className="ml-2 font-normal text-ink-400">{fn.dishes.length} selected</span>
           </p>
+          {menuTools && <div className="mb-3">{menuTools}</div>}
           <DishChoices key={`${pkg.id}-${fn.food_preference}`} fn={fn} pkg={pkg} catalogue={catalogue} onToggle={toggleDish} />
         </div>
       )}

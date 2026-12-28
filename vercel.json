@@ -4,6 +4,9 @@
     "api/menu-suggestions.js": {
       "maxDuration": 60
     },
+    "api/public-menu-plan.js": {
+      "maxDuration": 60
+    },
     "api/quotation-pdf.js": {
       "maxDuration": 30,
       "includeFiles": "{api/_fonts/**,api/_assets/**,node_modules/pdfkit/js/data/**}"
