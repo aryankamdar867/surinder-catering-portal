@@ -1,8 +1,9 @@
-import { ArrowRight, CalendarHeart, ChefHat, FileText, Quote, UtensilsCrossed } from 'lucide-react'
+import { ArrowRight, CalendarHeart, ChefHat, FileText, Quote } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext.js'
 import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody } from '@/components/ui/Card.jsx'
 import { HERO_IMAGE, TESTIMONIALS } from '@/constants/site.js'
+import './HeroKinetic.css'
 
 function HeroActions() {
   const { loading, user, isAdmin, isSalesperson } = useAuth()
@@ -29,22 +30,41 @@ function HeroActions() {
   )
 }
 
-/** The banner photo, or a plain decorative panel until a real photo is supplied (constants/site.js). */
+/** The banner photo, or a kinetic-typography panel until a real photo is supplied (constants/site.js). */
 function HeroImage() {
   if (HERO_IMAGE.src) {
     return <img src={HERO_IMAGE.src} alt={HERO_IMAGE.alt} className="aspect-[4/3] w-full rounded-3xl object-cover shadow-card lg:aspect-[4/5]" />
   }
   return (
-    <div aria-hidden="true" className="relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-3xl bg-maroon-800 shadow-card ring-1 ring-gold-500/40 lg:aspect-[4/5]">
-      <div className="absolute inset-0 opacity-[0.12] [background-image:radial-gradient(var(--color-gold-300)_1px,transparent_1px)] [background-size:20px_20px]" />
-      <div className="absolute -bottom-24 -right-16 size-80 rounded-full bg-gold-500/15 blur-3xl" />
-      <div className="absolute inset-4 rounded-[1.25rem] border border-gold-500/25" />
-      <span className="relative grid size-28 place-items-center rounded-full border border-gold-500/50 text-gold-300">
-        <UtensilsCrossed className="size-12" strokeWidth={1.25} />
-      </span>
+    <div
+      role="img"
+      aria-label={`${KINETIC_WORDS.join(' ')} ${KINETIC_TAGLINE}`}
+      className="kt-panel relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-3xl bg-maroon-800 shadow-card ring-1 ring-gold-500/40 lg:aspect-[4/5]"
+    >
+      <div aria-hidden="true" className="absolute inset-0 opacity-[0.08] [background-image:radial-gradient(var(--color-gold-300)_1px,transparent_1px)] [background-size:20px_20px]" />
+      <div aria-hidden="true" className="absolute -bottom-24 -right-16 size-80 rounded-full bg-gold-500/15 blur-3xl" />
+      <div aria-hidden="true" className="absolute inset-4 rounded-[1.25rem] border border-gold-500/25" />
+      <div aria-hidden="true" className="relative flex flex-col items-center px-8 text-center">
+        <div className="kt-stack font-display text-gold-300">
+          {KINETIC_WORDS.map((word, w) => (
+            <span key={word} className="kt-word">
+              {[...word].map((ch, i) => (
+                <span key={i} className="kt-letter" style={{ '--w': w, '--i': i }}>
+                  {ch}
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
+        <span className="kt-rule mt-5 h-px w-24 bg-gradient-to-r from-transparent via-gold-500 to-transparent" />
+        <p className="kt-tagline mt-5 font-display italic tracking-wide text-gold-400/90">{KINETIC_TAGLINE}</p>
+      </div>
     </div>
   )
 }
+
+const KINETIC_WORDS = ['Curated.', 'Crafted.', 'Celebrated.']
+const KINETIC_TAGLINE = 'Every occasion, thoughtfully served.'
 
 const pillars = [
   {

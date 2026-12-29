@@ -1,0 +1,106 @@
+/* Homepage hero panel: slow kinetic typography ("Curated." → "Crafted." → "Celebrated.").
+   Pure CSS. One 12s cycle, 4s per word; each letter rises out of a mask, holds, then drifts up
+   and fades, staggered by --i. Reduced motion shows all three words as a still composition. */
+
+.kt-panel {
+  container-type: inline-size;
+}
+
+.kt-stack {
+  display: grid;
+  place-items: center;
+}
+
+.kt-word {
+  grid-area: 1 / 1;
+  display: block;
+  overflow: hidden; /* the mask letters rise out of */
+  padding: 0.08em 0.1em 0.16em;
+  font-size: min(14cqi, 5.5rem);
+  line-height: 1;
+  white-space: nowrap;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.kt-letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(105%);
+  animation: kt-letter 12s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  animation-delay: calc(var(--w) * 4s + var(--i) * 70ms);
+  will-change: transform, opacity;
+}
+
+@keyframes kt-letter {
+  0% {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  23% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  29%,
+  100% {
+    opacity: 0;
+    transform: translateY(-28%);
+  }
+}
+
+/* Fine gold rule that breathes once per word. */
+.kt-rule {
+  transform-origin: center;
+  animation: kt-rule 4s ease-in-out infinite both;
+}
+
+@keyframes kt-rule {
+  0%,
+  100% {
+    transform: scaleX(0.35);
+    opacity: 0.35;
+  }
+  45%,
+  65% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+}
+
+.kt-tagline {
+  font-size: clamp(0.95rem, 4.4cqi, 1.35rem);
+  animation: kt-fade 2.4s ease-out 0.8s both;
+}
+
+@keyframes kt-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kt-stack {
+    gap: 0.1em;
+  }
+  .kt-word {
+    grid-area: auto;
+    font-size: min(11cqi, 4.25rem);
+    padding-block: 0;
+  }
+  .kt-letter,
+  .kt-rule,
+  .kt-tagline {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
