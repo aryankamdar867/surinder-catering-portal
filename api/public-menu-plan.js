@@ -1,8 +1,8 @@
 import { createClient as supabaseCreateClient } from '@supabase/supabase-js'
 import { classifyProviderError, generateMenu as geminiGenerateMenu, logProviderError } from './_lib/gemini.js'
 import {
-  OUTPUT_SCHEMA, SYSTEM_PROMPT, addonText, briefText, candidateText, parseAllergies, planCourses, readPlanRequest,
-  selectionWarnings, validatePlan,
+  OUTPUT_SCHEMA, addonText, conflictOf, briefText, candidateText, parseAllergies, planCourses, readPlanRequest,
+  selectionWarnings, systemPrompt, validatePlan,
 } from './_lib/menuPlanner.js'
 import { clientIp, clientKey } from './public-enquiry.js'
 
@@ -20,6 +20,9 @@ import { clientIp, clientKey } from './public-enquiry.js'
 //    outside the screened list, duplicates and anything over a course's allowance are dropped.
 //    Each dish under a dietary rule or allergy is flagged for staff to confirm.
 //  * Add-ons are suggestions only; nothing is priced or added here.
+//  * Admin "AI priority dishes" (ai_priority_dishes, read with the service role) are a gentle
+//    preference among dishes that ALREADY passed every rule above; they never reach the
+//    customer. Without any (or if they can't be read) the planner works exactly as before.
 //  * Rate limit per visitor and overall (claim_public_menu_plan_slot, service role only), plus
 //    an in-memory first line. On Vercel a missing salt, secret or limiter refuses (fails closed).
 //  * GEMINI_API_KEY and SUPABASE_SECRET_KEY stay on the server and are never logged.
@@ -59,6 +62,24 @@ export function createMemoryLimiter({ limit = 4, windowMs = 10 * 60_000, now = D
 }
 
 const sharedLimiter = createMemoryLimiter()
+
+/**
+ * Active admin priority dishes that are candidates for this brief (so they already passed the
+ * package, preference, dietary, allergy and availability rules). An error, or the table not
+ * existing yet, means no priorities: the planner then behaves exactly as without them.
+ */
+async function loadPriority(service, eligible) {
+  let data
+  try {
+    const result = await service.from('ai_priority_dishes').select('dish_id').eq('is_active', true)
+    if (result.error) throw result.error
+    data = result.data
+  } catch (err) {
+    console.warn('public-menu-plan: priority dishes unavailable, planning without them', err?.code ?? err?.name)
+    return new Set()
+  }
+  return new Set((data ?? []).map((r) => r.dish_id).filter(eligible))
+}
 
 export function createMenuPlanHandler({
   createClient = supabaseCreateClient, env = process.env, generateMenu = geminiGenerateMenu, allowLocal = sharedLimiter,
@@ -122,9 +143,15 @@ export function createMenuPlanHandler({
       return fail(429, slot?.reason === 'global' ? UNAVAILABLE : BUSY)
     }
 
-    // 4. Ask the AI. Short refs keep the prompt small; ids never go to the model.
+    // 4. Admin priority dishes: only those that survived this brief's screening count.
+    const dishById = new Map(catalogue.dishes.map((d) => [d.id, d]))
+    const eligible = (id) => offered.has(id) && !selected.includes(id) && dishById.has(id) && !conflictOf(dishById.get(id), brief, allergies.rules)
+    const priority = await loadPriority(service, eligible)
+    const planned = priority.size ? planCourses(pkg, brief, catalogue, selected, allergies, priority) : courses
+
+    // 5. Ask the AI. Short refs keep the prompt small; ids never go to the model.
     const refs = new Map()
-    courses.flatMap((c) => c.candidates).forEach((d) => refs.has(d.id) || refs.set(d.id, `d${refs.size + 1}`))
+    planned.flatMap((c) => c.candidates).forEach((d) => refs.has(d.id) || refs.set(d.id, `d${refs.size + 1}`))
     const addons = catalogue.addon_categories.flatMap((c) => c.addons).filter((a) => !a.is_included && !a.is_dietary)
     const addonRefs = new Map(addons.map((a, i) => [a.id, `a${i + 1}`]))
     const avoidDishes = catalogue.dishes.filter((d) => avoid.includes(d.id))
@@ -134,12 +161,12 @@ export function createMenuPlanHandler({
       response = await generateMenu({
         apiKey,
         schema: OUTPUT_SCHEMA,
-        systemText: SYSTEM_PROMPT,
+        systemText: systemPrompt(priority.size > 0),
         userText: [
-          briefText({ brief, pkg, courses, selectedDishes, avoidDishes, allergies }),
+          briefText({ brief, pkg, courses: planned, selectedDishes, avoidDishes, allergies }),
           '',
           '<candidate_dishes>',
-          candidateText(courses, refs),
+          candidateText(planned, refs, priority),
           '</candidate_dishes>',
           '<addons>',
           addonText(addons, addonRefs) || 'none',
@@ -152,7 +179,7 @@ export function createMenuPlanHandler({
       return fail(failure.status, failure.status === 504 ? 'Our menu planner took too long. Please try again.' : UNAVAILABLE)
     }
 
-    // 5. Validate everything the model said.
+    // 6. Validate everything the model said.
     const candidate = response?.candidates?.[0]
     if (response?.promptFeedback?.blockReason || DECLINED.includes(candidate?.finishReason)) {
       console.error('public-menu-plan: model declined', response?.promptFeedback?.blockReason ?? candidate?.finishReason)
@@ -166,14 +193,16 @@ export function createMenuPlanHandler({
         result = null
       }
     }
-    const plan = validatePlan(result, { courses, refs, addons, addonRefs, isCustom: pkg.is_custom, brief, allergies })
+    const plan = validatePlan(result, { courses: planned, refs, addons, addonRefs, isCustom: pkg.is_custom, brief, allergies, priority })
     if (!plan) {
       console.error('public-menu-plan: unusable model output', candidate?.finishReason ?? 'none', response?.responseId ?? null)
       return fail(502, UNAVAILABLE)
     }
     if (plan.dropped) console.warn('public-menu-plan: dropped invalid or over-limit picks:', plan.dropped)
 
-    const { dropped, ...publicPlan } = plan // eslint-disable-line no-unused-vars
+    if (priority.size) console.info('public-menu-plan: priority dishes offered', priority.size, 'chosen', plan.priorityUsed)
+    // Internal counters (and anything about priority) never go back to the customer.
+    const { dropped, priorityUsed, ...publicPlan } = plan // eslint-disable-line no-unused-vars
     return json(200, { ...publicPlan, warnings: selectionWarnings(selectedDishes, brief, allergies) })
   }
 }

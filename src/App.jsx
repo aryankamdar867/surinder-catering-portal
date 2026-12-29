@@ -42,6 +42,7 @@ const EventFormPage = lazy(() => import('@/pages/staff/EventFormPage.jsx'))
 const ApprovalsPage = lazy(() => import('@/pages/admin/ApprovalsPage.jsx'))
 const PackagesAdminPage = lazy(() => import('@/pages/admin/PackagesAdminPage.jsx'))
 const AddonsAdminPage = lazy(() => import('@/pages/admin/AddonsAdminPage.jsx'))
+const AiPriorityPage = lazy(() => import('@/pages/admin/AiPriorityPage.jsx'))
 const EventsReportPage = lazy(() => import('@/pages/admin/EventsReportPage.jsx'))
 const EnquirePage = lazy(() => import('@/pages/public/EnquirePage.jsx'))
 const PackagesPage = lazy(() => import('@/pages/public/PackagesPage.jsx'))
@@ -114,6 +115,7 @@ export default function App() {
               <Route path="approvals" element={<ApprovalsPage />} />
               <Route path="packages" element={<PackagesAdminPage />} />
               <Route path="addons" element={<AddonsAdminPage />} />
+              <Route path="ai-priority" element={<AiPriorityPage />} />
               <Route path="quotations/:id" element={<QuotationPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="dishes" element={<DishesPage />} />

@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, FileSpreadsheet, IndianRupee, LayoutDashboard, PackagePlus, Plus, Table2, Tags, UserRound, UsersRound, UtensilsCrossed } from 'lucide-react'
+import { Bell, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, FileSpreadsheet, IndianRupee, LayoutDashboard, PackagePlus, Plus, Sparkles, Table2, Tags, UserRound, UsersRound, UtensilsCrossed } from 'lucide-react'
 
 // Navigation grows as each phase adds pages (enquiries, quotations, …).
 
@@ -20,6 +20,7 @@ export const ADMIN_NAV = [
   { to: '/admin/catalogue', label: 'Categories & cuisines', icon: Tags },
   { to: '/admin/packages', label: 'Packages & prices', icon: IndianRupee },
   { to: '/admin/addons', label: 'Add-ons', icon: PackagePlus },
+  { to: '/admin/ai-priority', label: 'AI priority dishes', icon: Sparkles },
   { to: '/admin/export', label: 'Data export', icon: FileSpreadsheet },
   { to: '/admin/staff', label: 'Team', icon: UsersRound },
   { to: '/admin/calendar', label: 'Calendar', icon: CalendarDays },

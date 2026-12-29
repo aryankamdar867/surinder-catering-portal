@@ -3,7 +3,8 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  CUSTOM_MAX_DISHES, MAX_CANDIDATES_PER_COURSE, conflictOf, parseAllergies, planCourses, readPlanRequest, scrubText, shortlist, validatePlan, verificationFor,
+  CUSTOM_MAX_DISHES, MAX_CANDIDATES_PER_COURSE, PRIORITY_RULES, SYSTEM_PROMPT, candidateText, conflictOf, hideInternal, parseAllergies, planCourses,
+  readPlanRequest, scrubText, shortlist, systemPrompt, validatePlan, verificationFor,
 } from '../../api/_lib/menuPlanner.js'
 import { createMemoryLimiter, createMenuPlanHandler } from '../../api/public-menu-plan.js'
 import { clientKey } from '../../api/public-enquiry.js'
@@ -117,7 +118,7 @@ describe('dietary screening', () => {
 
   test('vegan also excludes dishes traditionally made with butter, ghee or milk (found in the live test)', () => {
     const veganBrief = brief({ dietary: ['vegan'] })
-    for (const name of ['Subj Makhanwala', 'Rasgulla', 'Kaju Kishmish Suji ka Halwa', 'Butter Naan', 'Mix Veg Kulcha', 'Mini Brownies and Blondies', 'Trifle Pudding']) {
+    for (const name of ['Subj Makhanwala', 'Rasgulla', 'Kaju Kishmish Suji ka Halwa', 'Butter Naan', 'Mix Veg Kulcha', 'Mini Brownies and Blondies', 'Trifle Pudding', 'Warm Apple Crumble', 'Mud Pie']) {
       assert.ok(conflictOf({ name, base_ingredients: 'Vegetables', dietary_labels: VEG }, veganBrief, []), name)
     }
     assert.equal(conflictOf({ name: 'Fresh Fruit', base_ingredients: 'Seasonal Fruit', dietary_labels: VEG }, veganBrief, []), null)
@@ -295,9 +296,19 @@ describe('applyPlannedDishes', () => {
 const ENV = { VITE_SUPABASE_URL: 'https://x.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_T', SUPABASE_SECRET_KEY: 'sb_secret_T', GEMINI_API_KEY: 'AIzaTEST', RATE_LIMIT_SALT: 'salt' }
 const geminiAnswer = (obj, finishReason = 'STOP') => ({ candidates: [{ finishReason, content: { parts: [{ text: typeof obj === 'string' ? obj : JSON.stringify(obj) }] } }] })
 
-function setup({ slot = { data: { allowed: true }, error: null }, answer, env = ENV, throws = null, allowLocal = () => true, catalogue = CATALOGUE } = {}) {
+function setup({ slot = { data: { allowed: true }, error: null }, answer, env = ENV, throws = null, allowLocal = () => true, catalogue = CATALOGUE,
+  priority = { data: [], error: null } } = {}) {
   const calls = []
   const createClient = (url, key) => ({
+    // ai_priority_dishes: from().select().eq() resolves like a PostgREST query.
+    from: (table) => ({
+      select: () => ({
+        eq: async (col, val) => {
+          calls.push(['priority', key, { table, col, val }])
+          return priority
+        },
+      }),
+    }),
     rpc: async (name, args) => {
       calls.push([name, key, args])
       if (name === 'get_public_catalogue') return { data: catalogue, error: null }
@@ -333,7 +344,7 @@ describe('public menu plan endpoint', () => {
     const body = await res.json()
     assert.deepEqual(ids(body.dishes), [uuid(8)], 'the invented dish is dropped')
     assert.equal(body.dropped, undefined, 'internal counters are not exposed')
-    assert.deepEqual(calls.map((c) => c[0]), ['get_public_catalogue', 'claim_public_menu_plan_slot', 'ai'])
+    assert.deepEqual(calls.map((c) => c[0]), ['get_public_catalogue', 'claim_public_menu_plan_slot', 'priority', 'ai'])
     assert.equal(calls[0][1], ENV.VITE_SUPABASE_PUBLISHABLE_KEY)
     assert.equal(calls[1][1], ENV.SUPABASE_SECRET_KEY)
     assert.equal(calls[1][2].p_client_key, clientKey('203.0.113.9', 'salt'))
@@ -421,5 +432,95 @@ describe('memory limiter', () => {
     assert.equal(allow('other'), true)
     t = 11 * 60_000
     assert.equal(allow('k'), true)
+  })
+})
+
+// --- AI priority dishes (admin) ------------------------------------------------------------------------------
+
+const rowsFor = (...ns) => ({ data: ns.map((n) => ({ dish_id: uuid(n) })), error: null })
+const promptOf = (calls) => {
+  const { systemText, userText } = calls.find((c) => c[0] === 'ai')[1]
+  return { systemText, userText }
+}
+
+describe('AI priority dishes', () => {
+  test('with no priority dishes the prompt is exactly the same as before (empty, missing table or error)', async () => {
+    const baseline = setup()
+    await baseline.handler(post(GOOD))
+    const expected = promptOf(baseline.calls)
+    assert.equal(expected.systemText, SYSTEM_PROMPT)
+    assert.ok(!expected.userText.includes('priority'))
+    for (const priority of [{ data: null, error: { code: '42P01' } }, rowsFor(4), rowsFor(999)]) {
+      // a missing table, a non-veg dish for a veg event, and a dish not on the menu: all mean "none"
+      const run = setup({ priority })
+      assert.equal((await run.handler(post(GOOD))).status, 200)
+      assert.deepEqual(promptOf(run.calls), expected)
+    }
+  })
+
+  test('priorities are read with the service key and tagged on eligible candidates only', async () => {
+    const { handler, calls } = setup({ priority: rowsFor(2, 8, 4) })
+    await handler(post(GOOD))
+    const read = calls.find((c) => c[0] === 'priority')
+    assert.equal(read[1], ENV.SUPABASE_SECRET_KEY)
+    assert.deepEqual(read[2], { table: 'ai_priority_dishes', col: 'is_active', val: true })
+    const { systemText, userText } = promptOf(calls)
+    assert.ok(systemText.endsWith(PRIORITY_RULES))
+    assert.match(userText, /Hara Bhara Kebab \|[^\n]*\| priority/)
+    assert.match(userText, /Chana Masala \|[^\n]*\| priority/)
+    assert.ok(!userText.includes('Chicken Tikka'), 'a non-veg priority dish never reaches a veg brief')
+  })
+
+  test('priority never overrides dietary needs, allergies, chosen dishes or package limits', async () => {
+    // Paneer Tikka and Peanut Chaat are priorities, but the brief is vegan with a peanut allergy;
+    // Hara Bhara Kebab is a priority the customer already chose.
+    const { handler, calls } = setup({ priority: rowsFor(1, 5, 2) })
+    await handler(post({ ...GOOD, dietary: ['vegan'], allergies: 'peanuts', selected_dish_ids: [uuid(2)] }))
+    const { systemText, userText } = promptOf(calls)
+    assert.equal(systemText, SYSTEM_PROMPT, 'no eligible priority left, so no priority instructions')
+    for (const name of ['Paneer Tikka', 'Peanut Chaat']) assert.ok(!userText.includes(name), name)
+
+    const ctx = context(PKG.basic, brief(), [], NO_ALLERGY)
+    const priority = new Set([uuid(1), uuid(2), uuid(3)])
+    const plan = validatePlan({ summary: '', notes: '', dishes: [pick(ctx, 1), pick(ctx, 2), pick(ctx, 3)], addons: [] }, { ...ctx, priority })
+    assert.deepEqual(ids(plan.dishes), [uuid(1), uuid(2)], 'a third priority starter is still over the limit of 2')
+    assert.equal(plan.priorityUsed, 2)
+  })
+
+  test('shortlisting a long course always keeps the priority dishes', () => {
+    const many = Array.from({ length: 80 }, (_, i) => dish(300 + i, `Curry ${String(i).padStart(2, '0')}`, CAT.mains, VEG, 'Veg', i % 2 ? 'Indian' : 'Oriental'))
+    const priority = new Set([uuid(379), uuid(378)])
+    const list = shortlist(many, [], MAX_CANDIDATES_PER_COURSE, priority)
+    assert.equal(list.length, MAX_CANDIDATES_PER_COURSE)
+    assert.ok(ids(list).includes(uuid(379)) && ids(list).includes(uuid(378)))
+    assert.deepEqual(shortlist(many, [], MAX_CANDIDATES_PER_COURSE, new Set()), shortlist(many), 'unchanged without priorities')
+  })
+
+  test('candidateText and systemPrompt only change when priorities are present', () => {
+    const ctx = context()
+    assert.equal(candidateText(ctx.courses, ctx.refs, new Set()), candidateText(ctx.courses, ctx.refs))
+    assert.ok(candidateText(ctx.courses, ctx.refs, new Set([uuid(8)])).includes('Chana Masala | Indian | veg | ingredients: Chickpeas, Tomato | taste: Savoury | priority'))
+    assert.equal(systemPrompt(false), SYSTEM_PROMPT)
+  })
+
+  test('internal wording never reaches the customer', async () => {
+    assert.equal(hideInternal('A lovely menu. We have paneer in stock. Enjoy!'), 'A lovely menu. Enjoy!')
+    const { handler } = setup({
+      priority: rowsFor(8),
+      answer: { summary: 'Warm winter food. Chana Masala is a kitchen priority to reduce wastage.', notes: 'Uses surplus stock.',
+        dishes: [{ ref: 'd1', name: 'Chana Masala', reason: 'Hearty and comforting. Prioritised to use stock.' }], addons: [] },
+    })
+    const res = await handler(post(GOOD))
+    const text = await res.text()
+    assert.equal(res.status, 200)
+    for (const word of ['priorit', 'stock', 'wastage', 'surplus', 'priorityUsed']) assert.ok(!text.toLowerCase().includes(word.toLowerCase()), word)
+    const body = JSON.parse(text)
+    assert.equal(body.summary, 'Warm winter food.')
+    assert.equal(body.dishes[0].reason, 'Hearty and comforting.')
+  })
+
+  test('without priorities the customer text is left exactly as the model wrote it', async () => {
+    const { handler } = setup({ answer: { summary: 'Plenty of choice in stock-pot soups.', notes: '', dishes: [{ ref: 'd1', name: 'Chana Masala', reason: 'Hearty.' }], addons: [] } })
+    assert.equal((await (await handler(post(GOOD))).json()).summary, 'Plenty of choice in stock-pot soups.')
   })
 })

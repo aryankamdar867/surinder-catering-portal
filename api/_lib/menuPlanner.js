@@ -110,7 +110,7 @@ const GARLIC = /\b(garlic|lahsun|lehsun|lasun)\b/i
 const ROOTS = /\b(potato(es)?|aloo|carrots?|gajar|beet(root)?s?|radish|mooli|ginger|adrak|turnips?|shalgam|sweet potato|shakarkandi|yam|jimikand|arbi|colocasia|mushrooms?|garlic|onions?|pyaz)\b/i
 // Vegan also excludes dishes TRADITIONALLY made with dairy or ghee, even when the headline
 // ingredients don't say so (makhanwala gravies, naan and kulcha, chhena and khoya sweets, halwa).
-const ANIMAL = /\b(paneer|milk|doodh|cream|creamy|malai|ghee|butter|makhan\w*|cheese|cheesy|curd|dahi|yog(h)?urt|raita|khoya|mawa|rabri|rabdi|kheer|lassi|chaas|buttermilk|honey|egg|eggs|anda|mayo(nnaise)?|kulfi|ice cream|condensed milk|chh?ena|rasgulla|rasmalai|ras malai|sandesh|kalakand|barfi|burfi|peda|halwa|naan|kulcha|shahi|korma|alfredo|carbonara|gratin|pastr(y|ies)|cakes?|brownies?|blondies?|mousse|cheesecakes?|tiramisu|trifle|custard|puddings?|phirni|basundi|shrikhand|mishti doi)\b/i
+const ANIMAL = /\b(paneer|milk|doodh|cream|creamy|malai|ghee|butter|makhan\w*|cheese|cheesy|curd|dahi|yog(h)?urt|raita|khoya|mawa|rabri|rabdi|kheer|lassi|chaas|buttermilk|honey|egg|eggs|anda|mayo(nnaise)?|kulfi|ice cream|condensed milk|chh?ena|rasgulla|rasmalai|ras malai|sandesh|kalakand|barfi|burfi|peda|halwa|naan|kulcha|shahi|korma|alfredo|carbonara|gratin|pastr(y|ies)|cakes?|brownies?|blondies?|mousse|cheesecakes?|tiramisu|trifle|custard|puddings?|crumbles?|pies?|tarts?|cookies?|biscuits?|muffins?|souffl\w*|fudge|caramel|toffee|butterscotch|phirni|basundi|shrikhand|mishti doi)\b/i
 const EGG = /\b(egg|eggs|anda|omelette|mayo(nnaise)?)\b/i
 
 /** Allergen keyword groups: what the customer may type → words that reveal it in a dish. */
@@ -170,12 +170,21 @@ export function verificationFor(dish, { dietary }, allergies) {
 
 // --- Package courses ---------------------------------------------------------------------
 
+const NONE = new Set()
+
 /**
  * At most MAX_CANDIDATES_PER_COURSE dishes: preferred cuisines first, then the others taken in
  * turn from each cuisine (not alphabetically), so a long course still offers real variety.
+ * Admin priority dishes (already screened) are always kept on a shortened list.
  */
-export function shortlist(dishes, preferred = [], max = MAX_CANDIDATES_PER_COURSE) {
+export function shortlist(dishes, preferred = [], max = MAX_CANDIDATES_PER_COURSE, priority = NONE) {
   if (dishes.length <= max) return dishes
+  if (priority.size) {
+    const kept = dishes.filter((d) => priority.has(d.id)).slice(0, max)
+    const others = shortlist(dishes.filter((d) => !priority.has(d.id)), preferred, max - kept.length)
+    const keep = new Set([...kept, ...others])
+    return dishes.filter((d) => keep.has(d))
+  }
   const wanted = new Set(preferred.map((c) => c.toLowerCase()))
   const groups = new Map()
   for (const d of dishes) {
@@ -199,7 +208,7 @@ export function shortlist(dishes, preferred = [], max = MAX_CANDIDATES_PER_COURS
  * preference via courseOptions(), then the dietary/allergy screen) and the open slots left
  * after the customer's own picks. `choices` is null for Custom (no limit).
  */
-export function planCourses(pkg, brief, catalogue, selected, allergies) {
+export function planCourses(pkg, brief, catalogue, selected, allergies, priority = NONE) {
   const chosen = new Set(selected)
   return courseOptions(pkg, brief.food_preference, catalogue).map((course) => {
     const already = course.dishes.filter((d) => chosen.has(d.id)).length
@@ -209,7 +218,8 @@ export function planCourses(pkg, brief, catalogue, selected, allergies) {
       already,
       open: course.choices === null ? null : Math.max(0, course.choices - already),
       allDishIds: new Set(course.dishes.map((d) => d.id)),
-      candidates: shortlist(course.dishes.filter((d) => !chosen.has(d.id) && !conflictOf(d, brief, allergies.rules)), brief.cuisines),
+      // Screening comes first: a priority dish that clashes is never a candidate.
+      candidates: shortlist(course.dishes.filter((d) => !chosen.has(d.id) && !conflictOf(d, brief, allergies.rules)), brief.cuisines, MAX_CANDIDATES_PER_COURSE, priority),
     }
   })
 }
@@ -233,16 +243,29 @@ Optional add-ons: you may suggest up to ${MAX_ADDON_SUGGESTIONS} add-ons from th
 
 Write for the customer in warm, concise, plain English. "summary" is two or three sentences on why this menu suits their event. Each dish "reason" is one short sentence. "notes" holds anything they should know (for example a course with too few suitable dishes); leave it empty otherwise. Never mention prices.`
 
+// Added to the instructions ONLY when admins have priority dishes among the candidates, so with
+// none the planner's prompt is exactly what it was before priorities existed.
+export const PRIORITY_RULES = `
+
+Kitchen priorities (internal): some candidates end with "| priority". Our kitchen would like to use these where they genuinely suit the event, for example to use available stock.
+- When a priority dish fits this event, the meal, the season and the menu's balance as well as a similar alternative would, choose the priority dish.
+- Never force one in: do not pick a priority dish that clashes with the occasion, repeats an ingredient or style already on the menu, or makes the menu less balanced. Do not choose several near-identical priority dishes just because they are marked.
+- Priority never changes the course allowances or any other rule above.
+- This is internal. Never mention priority, stock, availability, surplus or wastage to the customer, and do not let it show in your summary, reasons or notes.`
+
+/** The system instructions, with the priority section only when there are priority candidates. */
+export const systemPrompt = (hasPriority) => (hasPriority ? SYSTEM_PROMPT + PRIORITY_RULES : SYSTEM_PROMPT)
+
 const label = (d) => (d.dietary_labels ?? []).includes('non_vegetarian') ? 'non-veg' : 'veg'
 
 /** Catalogue lines for the prompt, by course. Refs are assigned here and mapped back later. */
-export function candidateText(courses, refs) {
+export function candidateText(courses, refs, priority = NONE) {
   return courses
     .filter((c) => c.candidates.length && (c.open === null || c.open > 0))
     .map((c) => {
       const head = c.open === null ? `## ${c.label}` : `## ${c.label} (choose ${c.open} more)`
       const lines = c.candidates.map((d) =>
-        [refs.get(d.id), d.name, d.cuisine, label(d), d.base_ingredients && `ingredients: ${d.base_ingredients}`, d.taste_profile && `taste: ${d.taste_profile}`]
+        [refs.get(d.id), d.name, d.cuisine, label(d), d.base_ingredients && `ingredients: ${d.base_ingredients}`, d.taste_profile && `taste: ${d.taste_profile}`, priority.has(d.id) && 'priority']
           .filter(Boolean)
           .join(' | '),
       )
@@ -346,13 +369,24 @@ function indexes(items, refs) {
   return { byRef, byName }
 }
 
+/** Drops any sentence that gives away internal kitchen priorities (priority, stock, wastage…). */
+export function hideInternal(text) {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !INTERNAL_WORDS.test(sentence))
+    .join(' ')
+    .trim()
+}
+const INTERNAL_WORDS = /\b(priorit\w*|in stock|stock|stocked|surplus|wastage|waste|leftovers?|excess|inventory)\b/i
+
 /**
  * Turns the model's answer into a safe plan: only screened candidates, no duplicates or
  * already-chosen dishes, never more than a course's open slots (a dish that belongs to
  * several courses must fit all of them), at most CUSTOM_MAX_DISHES for Custom, add-ons only
  * from the pickable list. Returns null when nothing usable came back.
  */
-export function validatePlan(result, { courses, refs, addons, addonRefs, isCustom, brief, allergies }) {
+export function validatePlan(result, { courses, refs, addons, addonRefs, isCustom, brief, allergies, priority = NONE }) {
+  const say = (text, max) => (priority.size ? hideInternal(cleanText(text, max)) : cleanText(text, max))
   if (!result || typeof result !== 'object' || !Array.isArray(result.dishes)) return null
   const candidates = [...new Map(courses.flatMap((c) => c.candidates).map((d) => [d.id, d])).values()]
   const { byRef, byName } = indexes(candidates, refs)
@@ -376,7 +410,7 @@ export function validatePlan(result, { courses, refs, addons, addonRefs, isCusto
     dishes.push({
       dish_id: dish.id,
       course: homes[0]?.label ?? '',
-      reason: cleanText(item.reason, 240),
+      reason: say(item.reason, 240),
       verify: verificationFor(dish, brief, allergies),
     })
   }
@@ -387,7 +421,7 @@ export function validatePlan(result, { courses, refs, addons, addonRefs, isCusto
   for (const item of Array.isArray(result.addons) ? result.addons.slice(0, 10) : []) {
     const addon = resolve(item, addonIndex.byRef, addonIndex.byName)
     if (!addon || pickedAddons.some((a) => a.addon_id === addon.id)) continue
-    pickedAddons.push({ addon_id: addon.id, reason: cleanText(item.reason, 200) })
+    pickedAddons.push({ addon_id: addon.id, reason: say(item.reason, 200) })
     if (pickedAddons.length === MAX_ADDON_SUGGESTIONS) break
   }
 
@@ -396,12 +430,13 @@ export function validatePlan(result, { courses, refs, addons, addonRefs, isCusto
     : courses.filter((c) => open.get(c.label) > 0).map((c) => ({ course: c.label, remaining: open.get(c.label) }))
 
   return {
-    summary: cleanText(result.summary, 600),
-    notes: cleanText(result.notes, 600),
+    summary: say(result.summary, 600),
+    notes: say(result.notes, 600),
     dishes,
     addons: pickedAddons,
     unfilled,
     dropped,
+    priorityUsed: dishes.filter((d) => priority.has(d.dish_id)).length,
   }
 }
 
