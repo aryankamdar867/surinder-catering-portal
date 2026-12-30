@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { authFile, expect, horizontalOverflow, sessionOf, test } from './support/fixtures.js'
+import { expect, horizontalOverflow, sessionOf, signedInContext, test } from './support/fixtures.js'
 import { ACCOUNTS, E2E_TAG, adminDb, userDb } from './support/env.js'
 
 // Quotation negotiation through the real UI: the customer asks for a better price, the owner
@@ -22,7 +22,7 @@ const latestNotification = async (role) =>
   must(await adminDb.from('notifications').select('type, title, link').eq('recipient_id', sessionOf(role).user.id).eq('quotation_id', shared.quotation).order('created_at', { ascending: false }).limit(1))[0]
 
 async function open(browser, role, path) {
-  const context = await browser.newContext({ storageState: authFile(role) })
+  const context = await signedInContext(browser, role)
   const page = await context.newPage()
   await page.goto(path)
   return page

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { strFromU8, unzipSync } from 'fflate'
-import { authFile, expect, sessionOf, test } from './support/fixtures.js'
+import { authFile, expect, sessionOf, signedInAs, test } from './support/fixtures.js'
 import { E2E_TAG, adminDb, userDb } from './support/env.js'
 
 // Owner data export: the real UI downloads real .xlsx files, which must contain every record
@@ -69,7 +69,7 @@ test('setup: the customer sends an enquiry and the owner cancels it', async () =
 })
 
 test.describe('as the owner', () => {
-  test.use({ storageState: authFile('admin') })
+  test.use(signedInAs('admin'))
 
   test('"Download all data" contains every record in the database, read-only', async ({ page }) => {
     const calls = watchDatabaseCalls(page)

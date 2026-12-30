@@ -14,6 +14,7 @@ export const AuthContext = createContext(null)
  *   justSignedIn – true from a successful sign-in on the login form until clearJustSignedIn()
  *                  (not after a page reload); opens the notification panel
  *   isRecovery   – user arrived via a password-reset link
+ *   signOutForInactivity – ends this browser's session after the staff inactivity limit
  */
 export function useAuth() {
   const context = useContext(AuthContext)

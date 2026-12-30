@@ -4,6 +4,7 @@ import { ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import AuthHeading from './AuthHeading.jsx'
 import { useAuth } from '@/auth/AuthContext.js'
+import { tabSession } from '@/auth/tabSession.js'
 import Alert from '@/components/feedback/Alert.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Field from '@/components/ui/Field.jsx'
@@ -17,6 +18,12 @@ const validate = (v) => ({
   email: validateEmail(v.email),
   password: v.password ? undefined : 'Password is required.',
 })
+
+// Why the previous session ended (see src/auth/sessionStore.js); cleared by the next sign-in.
+const NOTICES = {
+  idle: 'You were signed out after 15 minutes of inactivity. Please sign in again.',
+  closed: 'Your previous session ended when the portal was closed. Please sign in again.',
+}
 
 const COPY = {
   customer: {
@@ -50,6 +57,7 @@ export default function LoginPage({ variant = 'customer' }) {
   const [submitting, setSubmitting] = useState(false)
   const [failure, setFailure] = useState(null)
   const [resending, setResending] = useState(false)
+  const [notice] = useState(() => NOTICES[tabSession.peekNotice()] ?? null)
 
   const onSubmit = handleSubmit(async ({ email, password }) => {
     setSubmitting(true)
@@ -91,6 +99,7 @@ export default function LoginPage({ variant = 'customer' }) {
       <AuthHeading title={copy.title} description={copy.description} />
 
       <form onSubmit={onSubmit} noValidate className="space-y-5">
+        {notice && !failure && <Alert tone="info">{notice}</Alert>}
         {failure && (
           <Alert tone="error">
             {failure.message}

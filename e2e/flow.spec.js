@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { authFile, expect, horizontalOverflow, sessionOf, test } from './support/fixtures.js'
+import { authFile, expect, horizontalOverflow, sessionOf, signedInContext, test } from './support/fixtures.js'
 import { E2E_TAG, userDb } from './support/env.js'
 
 // The whole story, through the real UI: a customer sends an enquiry, the owner reviews it
@@ -72,7 +72,7 @@ test.describe('enquiry to confirmed event', () => {
 
   test('owner reviews it and sends a quotation', async ({ browser }) => {
     test.skip(!shared.enquiryId, 'needs the enquiry from the previous step')
-    const context = await browser.newContext({ storageState: authFile('admin') })
+    const context = await signedInContext(browser, 'admin')
     const page = await context.newPage()
 
     await page.goto('/admin/enquiries')
@@ -133,7 +133,7 @@ test.describe('enquiry to confirmed event', () => {
 
   test('owner sees the confirmed event', async ({ browser }) => {
     test.skip(!shared.quotationId, 'needs the accepted quotation')
-    const context = await browser.newContext({ storageState: authFile('admin') })
+    const context = await signedInContext(browser, 'admin')
     const page = await context.newPage()
     await page.goto(`/admin/enquiries/${shared.enquiryId}`)
     await expect(page.getByText('Confirmed').first()).toBeVisible()

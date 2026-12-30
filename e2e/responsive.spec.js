@@ -1,4 +1,4 @@
-import { authFile, expect, horizontalOverflow, test } from './support/fixtures.js'
+import { authFile, expect, horizontalOverflow, signedInAs, test } from './support/fixtures.js'
 
 // Every main page must fit the screen: no sideways scrolling, a visible page heading.
 // Runs on desktop and on a phone (Pixel 7, 412px wide) — see playwright.config.js.
@@ -18,7 +18,7 @@ async function checkFits(page, path) {
 
 for (const [role, paths] of Object.entries(PAGES)) {
   test.describe(`${role} pages fit the screen`, () => {
-    if (role !== 'guest') test.use({ storageState: authFile(role) })
+    if (role !== 'guest') test.use(signedInAs(role))
     for (const path of paths) test(path, ({ page }) => checkFits(page, path))
   })
 }

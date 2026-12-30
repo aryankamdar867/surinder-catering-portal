@@ -2,9 +2,8 @@
 // login, a real enquiry sent through the browser form (Cloudflare Turnstile TEST widget), the
 // new admin pages with real data, and the salesperson portal.
 // Everything created here is tagged upg-e2e and removed in afterAll (audit entries remain).
-import { BASE_URL } from '../playwright.config.js'
-import { AUTH_STORAGE_KEY, adminDb, createSession } from './support/env.js'
-import { authFile, expect, horizontalOverflow, test } from './support/fixtures.js'
+import { adminDb, createSession } from './support/env.js'
+import { expect, horizontalOverflow, signedInAs, signedInContext, test } from './support/fixtures.js'
 
 const TAG = 'upg-e2e'
 const SALES_EMAIL = `${TAG}-sales@example.com`
@@ -92,7 +91,7 @@ test.describe('public site', () => {
 })
 
 test.describe('admin', () => {
-  test.use({ storageState: authFile('admin') })
+  test.use(signedInAs('admin'))
 
   test('new admin pages work with real data', async ({ page }) => {
     await page.goto('/admin/approvals')
@@ -133,7 +132,7 @@ test.describe('admin', () => {
 test.describe('salesperson', () => {
   test('salesperson sees the assigned event and prepares a tentative quotation', async ({ browser }) => {
     const session = await createSession(SALES_EMAIL)
-    const context = await browser.newContext({ storageState: { cookies: [], origins: [{ origin: BASE_URL, localStorage: [{ name: AUTH_STORAGE_KEY, value: JSON.stringify(session) }] }] } })
+    const context = await signedInContext(browser, session)
     const page = await context.newPage()
     await page.goto('/sales')
     await expect(page.getByRole('heading', { name: /Hello, UPG/ })).toBeVisible()

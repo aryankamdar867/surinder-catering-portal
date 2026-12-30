@@ -1,4 +1,4 @@
-import { authFile, expect, horizontalOverflow, sessionOf, test } from './support/fixtures.js'
+import { authFile, expect, horizontalOverflow, sessionOf, signedInContext, test } from './support/fixtures.js'
 import { ACCOUNTS, E2E_TAG, adminDb, createSession, userDb } from './support/env.js'
 
 // WhatsApp consent: optional, unticked, recorded with time and source, withdrawable, visible to
@@ -163,7 +163,7 @@ test.describe('as a customer', () => {
 
   test('the owner sees the status, on desktop and phone', async ({ browser }) => {
     const { data: enquiry } = await adminDb.from('enquiries').select('id').eq('customer_id', customerId()).limit(1).single()
-    const context = await browser.newContext({ storageState: authFile('admin') })
+    const context = await signedInContext(browser, 'admin')
     const page = await context.newPage()
     const card = page.locator('section', { has: page.getByRole('heading', { name: 'WhatsApp consent' }) })
 

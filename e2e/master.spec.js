@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { strFromU8, unzipSync } from 'fflate'
-import { authFile, expect, horizontalOverflow, sessionOf, test } from './support/fixtures.js'
+import { authFile, expect, horizontalOverflow, sessionOf, signedInAs, test } from './support/fixtures.js'
 import { ACCOUNTS, E2E_TAG, adminDb, userDb } from './support/env.js'
 
 // Customer & Event Master: every customer and every event, checked against the live database's own
@@ -74,7 +74,7 @@ test.afterAll(async () => {
 })
 
 test.describe('as the owner', () => {
-  test.use({ storageState: authFile('admin') })
+  test.use(signedInAs('admin'))
 
   test('lists every customer and event, whatever the status', async ({ page }) => {
     const writes = watchWrites(page)

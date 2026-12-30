@@ -4,9 +4,8 @@
 // events on one date, an event with several functions, unconfirmed events hidden, a date
 // change, a cancellation, month navigation, Today, the detail views, phone layout and access.
 // Everything created is tagged cal-e2e (or belongs to the E2E customer) and removed afterwards.
-import { BASE_URL } from '../playwright.config.js'
-import { ACCOUNTS, AUTH_STORAGE_KEY, adminDb, createSession, userDb } from './support/env.js'
-import { authFile, expect, horizontalOverflow, sessionOf, test } from './support/fixtures.js'
+import { ACCOUNTS, adminDb, createSession, userDb } from './support/env.js'
+import { authFile, expect, horizontalOverflow, sessionOf, signedInAs, signedInContext, test } from './support/fixtures.js'
 import { monthKey, monthLabel, monthOf, shiftMonth } from '../src/utils/calendar.js'
 
 const TAG = 'cal-e2e'
@@ -124,7 +123,7 @@ async function openTargetMonth(page) {
 }
 
 test.describe('owner', () => {
-  test.use({ storageState: authFile('admin') })
+  test.use(signedInAs('admin'))
 
   test('sidebar shows Calendar instead of Audit log; the old address redirects', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
@@ -234,7 +233,7 @@ test.describe('owner', () => {
 
 test('salesperson and customer cannot open the calendar or read other events', async ({ browser }) => {
   const session = await createSession(SALES_EMAIL)
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [{ origin: BASE_URL, localStorage: [{ name: AUTH_STORAGE_KEY, value: JSON.stringify(session) }] }] } })
+  const context = await signedInContext(browser, session)
   const page = await context.newPage()
   await page.goto('/admin/calendar')
   await expect(page.getByRole('heading', { name: 'Owner access only' })).toBeVisible()

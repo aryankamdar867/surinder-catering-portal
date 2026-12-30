@@ -37,7 +37,9 @@ export default async function globalSetup() {
   mkdirSync(AUTH_DIR, { recursive: true })
   for (const role of ['admin', 'customer']) {
     const session = await createSession(ACCOUNTS[role].email)
-    writeFileSync(`${AUTH_DIR}/${role}.json`, JSON.stringify(storageState(session)))
+    // Only customers are remembered in localStorage; staff sessions are seeded per tab
+    // (signedInAs / signedInContext in fixtures.js).
+    if (role === 'customer') writeFileSync(`${AUTH_DIR}/${role}.json`, JSON.stringify(storageState(session)))
     writeFileSync(`${AUTH_DIR}/${role}.session.json`, JSON.stringify(session))
   }
 }
