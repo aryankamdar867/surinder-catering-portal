@@ -48,17 +48,16 @@ export default function DishCard({ dish, action, selected = false }) {
       <div className={cn('flex flex-1 flex-col', featured ? 'p-4' : 'px-4 py-3')}>
         <div className="flex items-start gap-2">
           <DietMark labels={dish.dietary_labels} className="mt-1" />
-          <h3 className="font-sans text-base font-semibold tracking-normal text-ink-900">{dish.name}</h3>
+          <div className="min-w-0">
+            <h3 className="font-sans text-base font-semibold tracking-normal text-ink-900">{dish.name}</h3>
+            {dish.description && <p className="mt-0.5 text-[0.8125rem] leading-snug text-ink-500">{dish.description}</p>}
+          </div>
         </div>
         {!featured && (dish.tier === 'premium' || !dish.is_available) && <div className="mt-1.5 flex flex-wrap gap-1.5">{statusBadges}</div>}
         <p className="mt-0.5 text-xs text-ink-400">
           {[dish.cuisine.name, dish.region_origin].filter(Boolean).join(' · ')}
         </p>
-        {dish.description ? (
-          <p className={cn('mt-2 text-sm text-ink-500', featured ? 'line-clamp-3' : 'line-clamp-2')}>{dish.description}</p>
-        ) : (
-          details && <p className={cn('text-sm text-ink-500', featured ? 'mt-2 line-clamp-2' : 'mt-1 line-clamp-1')}>{details}</p>
-        )}
+        {!dish.description && details && <p className={cn('text-sm text-ink-500', featured ? 'mt-2 line-clamp-2' : 'mt-1 line-clamp-1')}>{details}</p>}
         {extraLabels.length > 0 && (
           <div className={cn('flex flex-wrap gap-1.5', featured ? 'mt-3' : 'mt-2')}>
             {extraLabels.map((l) => (

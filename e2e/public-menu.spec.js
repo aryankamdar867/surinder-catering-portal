@@ -1,6 +1,7 @@
 // Public menu page: sticky search / diet / category bar, collapsible categories in meal order,
 // search across every category, a clear no-match message, display names without "Counter - ".
 import { expect, horizontalOverflow, test } from './support/fixtures.js'
+import { adminDb } from './support/env.js'
 
 const categoryButtons = (page) => page.locator('main section h2 button')
 
@@ -35,8 +36,10 @@ test('search looks through every category and opens those with matches', async (
   const buttons = categoryButtons(page)
   expect(await buttons.count()).toBeGreaterThan(1)
   for (const b of await buttons.all()) await expect(b).toHaveAttribute('aria-expanded', 'true')
-  // Every dish shown matches by name or by its ingredients.
-  for (const text of await page.locator('main section li').allInnerTexts()) expect(text.toLowerCase()).toContain('paneer')
+  // Exactly the dishes whose name or ingredients mention paneer (ingredients are searched, not shown).
+  const { data } = await adminDb.rpc('get_public_catalogue')
+  const expected = data.dishes.filter((d) => `${d.name} ${d.base_ingredients ?? ''}`.toLowerCase().includes('paneer')).length
+  await expect(page.locator('main section li')).toHaveCount(expected)
   await page.getByLabel('Search dishes').fill('zzqqxx')
   await expect(page.getByRole('heading', { name: 'No dishes match “zzqqxx”' })).toBeVisible()
   await page.getByRole('button', { name: 'Clear search' }).first().click()

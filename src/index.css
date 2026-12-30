@@ -111,6 +111,26 @@
   }
 }
 
+/* A slim, theme-coloured horizontal scrollbar (category chips on the public menu). */
+@utility scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-gold-500) 55%, transparent) transparent;
+
+  &::-webkit-scrollbar {
+    height: 4px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-gold-500) 55%, transparent);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-gold-500);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

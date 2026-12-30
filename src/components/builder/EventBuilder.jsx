@@ -73,7 +73,7 @@ function DishChoices({ fn, pkg, catalogue, onToggle }) {
                         <DietMark labels={d.dietary_labels} className="mt-0.5" />
                         <span className="min-w-0">
                           <span className="font-medium text-ink-900">{d.name}</span>
-                          {d.base_ingredients && <span className="block text-xs text-ink-400">{d.base_ingredients}</span>}
+                          {(d.description || d.base_ingredients) && <span className="mt-0.5 block text-xs leading-snug text-ink-500">{d.description || d.base_ingredients}</span>}
                         </span>
                       </label>
                     </li>
