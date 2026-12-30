@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Pencil, Plus, Search, Trash2, TriangleAlert, UtensilsCrossed } from 'lucide-react'
 import { toast } from 'sonner'
 import DietMark from '@/components/catalogue/DietMark.jsx'
+import BestsellerBadge from '@/components/catalogue/BestsellerBadge.jsx'
 import DishImage from '@/components/catalogue/DishImage.jsx'
 import Alert from '@/components/feedback/Alert.jsx'
 import ConfirmDialog from '@/components/feedback/ConfirmDialog.jsx'
@@ -210,6 +211,7 @@ export default function DishesPage() {
                           >
                             {dish.name}
                           </Link>
+                          {dish.is_bestseller && <BestsellerBadge />}
                           {dish.tier === 'premium' && <Badge tone="gold">Premium</Badge>}
                         </div>
                         <p className="mt-0.5 truncate text-sm text-ink-500">

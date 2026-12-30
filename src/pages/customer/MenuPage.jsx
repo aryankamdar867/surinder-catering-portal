@@ -13,7 +13,30 @@ import PageHeader from '@/components/ui/PageHeader.jsx'
 import { useAsync } from '@/hooks/useAsync.js'
 import { listMenu } from '@/services/catalogueService.js'
 import { getErrorMessage } from '@/utils/errors.js'
-import { TIER_FILTERS, groupByCategory, matchesDiet, matchesSearch, uniqueOptions } from '@/utils/catalogue.js'
+import { TIER_FILTERS, groupByCategory, matchesDiet, matchesSearch, splitBestsellers, uniqueOptions } from '@/utils/catalogue.js'
+
+/** Bestsellers first, as photo cards; then the rest of the category as compact text cards. */
+function CategoryDishes({ name, dishes }) {
+  const { bestsellers, others } = splitBestsellers(dishes)
+  return (
+    <>
+      {bestsellers.length > 0 && (
+        <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label={`${name} bestsellers`}>
+          {bestsellers.map((dish) => (
+            <DishCard key={dish.id} dish={dish} />
+          ))}
+        </ul>
+      )}
+      {others.length > 0 && (
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={bestsellers.length > 0 ? `More ${name}` : undefined}>
+          {others.map((dish) => (
+            <DishCard key={dish.id} dish={dish} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
 
 export default function MenuPage() {
   const { data, error, loading, reload } = useAsync(listMenu)
@@ -128,11 +151,7 @@ export default function MenuPage() {
                     {category.name}
                   </h2>
                   {category.description && <p className="mt-1 text-sm text-ink-500">{category.description}</p>}
-                  <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {dishes.map((dish) => (
-                      <DishCard key={dish.id} dish={dish} />
-                    ))}
-                  </ul>
+                  <CategoryDishes name={category.name} dishes={dishes} />
                 </section>
               ))}
             </div>

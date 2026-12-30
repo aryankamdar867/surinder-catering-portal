@@ -12,7 +12,7 @@ import ToggleGroup from '@/components/ui/ToggleGroup.jsx'
 import { DIET_TOGGLE_OPTIONS } from '@/components/catalogue/dietToggleOptions.jsx'
 import { QUANTITY_UNITS } from '@/constants/catalogue.js'
 import { defaultQuantity } from '@/constants/enquiry.js'
-import { groupByCategory, matchesDiet, matchesSearch, priceLabel } from '@/utils/catalogue.js'
+import { groupByCategory, matchesDiet, matchesSearch, priceLabel, splitBestsellers } from '@/utils/catalogue.js'
 import { estimateAmount, estimateNote, estimateTotal } from './enquiryDraft.js'
 import SuggestionsPanel from './SuggestionsPanel.jsx'
 
@@ -44,6 +44,30 @@ export default function MenuStep({ menu, selection, draft, errors, onChange, sug
         icon={UtensilsCrossed}
         title="Our online menu is being prepared"
         message="No problem – continue and our team will suggest a menu for your event."
+      />
+    )
+  }
+
+  const renderDish = (dish) => {
+    const selected = selectedIds.has(dish.id)
+    return (
+      <DishCard
+        key={dish.id}
+        dish={dish}
+        selected={selected}
+        action={
+          selected ? (
+            <Button variant="secondary" size="sm" onClick={() => remove(dish.id)} aria-label={`Remove ${dish.name}`}>
+              <Check className="size-4" aria-hidden="true" />
+              Added
+            </Button>
+          ) : (
+            <Button size="sm" onClick={() => add(dish)} disabled={!dish.is_available} aria-label={`Add ${dish.name}`}>
+              <Plus className="size-4" aria-hidden="true" />
+              Add
+            </Button>
+          )
+        }
       />
     )
   }
@@ -158,38 +182,26 @@ export default function MenuStep({ menu, selection, draft, errors, onChange, sug
           <EmptyState icon={Search} title="No dishes match" message="Try another search or filter." />
         ) : (
           <div className="space-y-10">
-            {sections.map(({ category: cat, dishes }) => (
-              <section key={cat.id} aria-labelledby={`pick-${cat.id}`}>
-                <h2 id={`pick-${cat.id}`} className="text-2xl font-semibold text-maroon-800">
-                  {cat.name}
-                </h2>
-                <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {dishes.map((dish) => {
-                    const selected = selectedIds.has(dish.id)
-                    return (
-                      <DishCard
-                        key={dish.id}
-                        dish={dish}
-                        selected={selected}
-                        action={
-                          selected ? (
-                            <Button variant="secondary" size="sm" onClick={() => remove(dish.id)} aria-label={`Remove ${dish.name}`}>
-                              <Check className="size-4" aria-hidden="true" />
-                              Added
-                            </Button>
-                          ) : (
-                            <Button size="sm" onClick={() => add(dish)} disabled={!dish.is_available} aria-label={`Add ${dish.name}`}>
-                              <Plus className="size-4" aria-hidden="true" />
-                              Add
-                            </Button>
-                          )
-                        }
-                      />
-                    )
-                  })}
-                </ul>
-              </section>
-            ))}
+            {sections.map(({ category: cat, dishes }) => {
+              const { bestsellers, others } = splitBestsellers(dishes)
+              return (
+                <section key={cat.id} aria-labelledby={`pick-${cat.id}`}>
+                  <h2 id={`pick-${cat.id}`} className="text-2xl font-semibold text-maroon-800">
+                    {cat.name}
+                  </h2>
+                  {bestsellers.length > 0 && (
+                    <ul className="mt-4 grid gap-4 sm:grid-cols-2" aria-label={`${cat.name} bestsellers`}>
+                      {bestsellers.map(renderDish)}
+                    </ul>
+                  )}
+                  {others.length > 0 && (
+                    <ul className="mt-4 grid gap-3 sm:grid-cols-2" aria-label={bestsellers.length > 0 ? `More ${cat.name}` : undefined}>
+                      {others.map(renderDish)}
+                    </ul>
+                  )}
+                </section>
+              )
+            })}
           </div>
         )}
       </div>

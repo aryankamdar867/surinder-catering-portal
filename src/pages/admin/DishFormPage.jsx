@@ -46,6 +46,7 @@ const EMPTY = {
   dietary_labels: [],
   allergens: [],
   is_available: true,
+  is_bestseller: false,
 }
 
 const toFormValues = (dish) => ({
@@ -59,6 +60,7 @@ const toFormValues = (dish) => ({
   dietary_labels: dish.dietary_labels,
   allergens: dish.allergens,
   is_available: dish.is_available,
+  is_bestseller: dish.is_bestseller ?? false,
 })
 
 function validate(v) {
@@ -329,6 +331,15 @@ function DishForm({ categoryList, cuisineList, dish }) {
                   showLabel
                 />
                 <p className="mt-1.5 text-xs text-ink-400">Unavailable dishes stay on the menu, marked as unavailable.</p>
+              </div>
+              <div className="border-t border-ivory-200 pt-5">
+                <Switch
+                  checked={values.is_bestseller}
+                  onChange={(on) => setValue('is_bestseller', on)}
+                  label="Bestseller"
+                  showLabel
+                />
+                <p className="mt-1.5 text-xs text-ink-400">Bestsellers come first in their category, with a Bestseller badge and their photo. Other dishes are listed without photos.</p>
               </div>
               <div className="flex flex-col gap-3 border-t border-ivory-200 pt-5">
                 <Button type="submit" loading={saving} disabled={noGroups}>

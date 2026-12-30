@@ -55,14 +55,24 @@ export function uniqueOptions(dishes, relation) {
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
-/** [{ category, dishes }] in category order; available dishes first, then A–Z. Empty sections dropped. */
+/** Menu order inside a category: bestsellers first, then available dishes, then A–Z. */
+export const compareMenuDishes = (a, b) =>
+  Number(Boolean(b.is_bestseller)) - Number(Boolean(a.is_bestseller)) ||
+  Number(b.is_available !== false) - Number(a.is_available !== false) ||
+  a.name.localeCompare(b.name)
+
+/** Bestsellers (shown with their photograph) and the rest (listed compactly), each in menu order. */
+export function splitBestsellers(dishes) {
+  const sorted = [...dishes].sort(compareMenuDishes)
+  return { bestsellers: sorted.filter((d) => d.is_bestseller), others: sorted.filter((d) => !d.is_bestseller) }
+}
+
+/** [{ category, dishes }] in category order, dishes in menu order. Empty sections dropped. */
 export function groupByCategory(categoryList, dishes) {
   return categoryList
     .map((category) => ({
       category,
-      dishes: dishes
-        .filter((d) => d.category_id === category.id)
-        .sort((a, b) => Number(b.is_available) - Number(a.is_available) || a.name.localeCompare(b.name)),
+      dishes: dishes.filter((d) => d.category_id === category.id).sort(compareMenuDishes),
     }))
     .filter((s) => s.dishes.length > 0)
 }

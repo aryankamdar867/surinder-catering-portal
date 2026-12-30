@@ -1,8 +1,9 @@
 import { authFile, expect, horizontalOverflow, test } from './support/fixtures.js'
 import { adminDb } from './support/env.js'
 
-// Every dish that has a photo shows it, next to the right veg/non-veg mark, on the customer
-// menu and in the enquiry's dish selection. Read-only: no enquiry is sent.
+// Photos appear only for bestsellers: a bestseller with a photo shows it, next to the right
+// veg/non-veg mark, on the customer menu and in the enquiry's dish selection; any other dish
+// with a stored photo is listed compactly without it. Read-only: no enquiry is sent.
 
 test.use({ storageState: authFile('customer') })
 
@@ -12,7 +13,7 @@ const isVeg = (d) => d.dietary_labels.includes('vegetarian')
 test.beforeAll(async () => {
   const { data, error } = await adminDb
     .from('dishes')
-    .select('name, image_path, dietary_labels')
+    .select('name, image_path, dietary_labels, is_bestseller')
     .not('image_path', 'is', null)
     .eq('is_available', true)
     .or('dietary_labels.cs.{vegetarian},dietary_labels.cs.{non_vegetarian}')
@@ -29,9 +30,15 @@ async function checkCards(page, searchLabel) {
     const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: dish.name, exact: true }) })
     await expect(card).toHaveCount(1)
     const photo = card.getByRole('img', { name: dish.name, exact: true })
-    await photo.scrollIntoViewIfNeeded()
-    await expect(photo).toHaveAttribute('src', new RegExp(`/dish-images/${dish.image_path}$`))
-    await expect.poll(() => photo.evaluate((img) => img.complete && img.naturalWidth), dish.name).toBeGreaterThan(0)
+    if (dish.is_bestseller) {
+      await photo.scrollIntoViewIfNeeded()
+      await expect(photo).toHaveAttribute('src', new RegExp(`/dish-images/${dish.image_path}$`))
+      await expect.poll(() => photo.evaluate((img) => img.complete && img.naturalWidth), dish.name).toBeGreaterThan(0)
+      await expect(card.getByText('Bestseller', { exact: true })).toBeVisible()
+    } else {
+      await expect(photo).toHaveCount(0)
+      await expect(card.locator('img')).toHaveCount(0)
+    }
     await expect(card.getByRole('img', { name: isVeg(dish) ? 'Vegetarian' : 'Non-vegetarian', exact: true })).toBeVisible()
   }
   expect(await horizontalOverflow(page)).toBeNull()
@@ -39,6 +46,8 @@ async function checkCards(page, searchLabel) {
 
 test('photos on the customer menu, and the diet filter', async ({ page }) => {
   test.skip(dishes.length === 0, 'no dish has a photo')
+  expect(dishes.some((d) => d.is_bestseller), 'some checked dishes are bestsellers').toBe(true)
+  expect(dishes.some((d) => !d.is_bestseller), 'some checked dishes are not').toBe(true)
   await page.goto('/account/menu')
   await checkCards(page, 'Search the menu')
 

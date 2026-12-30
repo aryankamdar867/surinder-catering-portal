@@ -1,12 +1,15 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Search, SearchX, TriangleAlert, X } from 'lucide-react'
+import BestsellerBadge from '@/components/catalogue/BestsellerBadge.jsx'
 import DietMark from '@/components/catalogue/DietMark.jsx'
+import DishImage from '@/components/catalogue/DishImage.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import StatusScreen from '@/components/feedback/StatusScreen.jsx'
 import Button from '@/components/ui/Button.jsx'
 import { orderMenuCategories } from '@/constants/menuDisplay.js'
 import { useAsync } from '@/hooks/useAsync.js'
 import { getPublicCatalogue } from '@/services/packageService.js'
+import { splitBestsellers } from '@/utils/catalogue.js'
 import { cn } from '@/utils/cn.js'
 import { dietLabel } from '@/utils/diet.js'
 import { getErrorMessage } from '@/utils/errors.js'
@@ -22,10 +25,47 @@ const matchesDiet = (d, diet) =>
 
 const matchesTerm = (d, t) => !t || d.name.toLowerCase().includes(t) || (d.base_ingredients ?? '').toLowerCase().includes(t)
 
+/** Bestseller: photograph, Bestseller badge, name and headline ingredients. */
+function BestsellerCard({ dish: d }) {
+  const label = dietLabel(d.dietary_labels)
+  return (
+    <li className="flex flex-col overflow-hidden rounded-2xl border border-gold-300 bg-ivory-50 shadow-card">
+      <div className="relative">
+        <DishImage path={d.image_path} alt={d.name} className="aspect-[4/3] w-full" />
+        <BestsellerBadge className="absolute left-2 top-2" />
+      </div>
+      <div className="flex items-start gap-2 p-3 text-sm">
+        {label ? <DietMark labels={d.dietary_labels} decorative className="mt-0.5" /> : <span className="size-[18px] shrink-0" aria-hidden="true" />}
+        <span className="min-w-0">
+          <span className="font-semibold text-ink-900">{d.name}</span>
+          {label && <span className="sr-only">, {label.toLowerCase()}, bestseller</span>}
+          {d.base_ingredients && <span className="block text-xs text-ink-400">{d.base_ingredients}</span>}
+        </span>
+      </div>
+    </li>
+  )
+}
+
+/** Every other dish: one compact line, no photograph. */
+function DishRow({ dish: d }) {
+  const label = dietLabel(d.dietary_labels)
+  return (
+    <li className="flex items-start gap-2.5 border-t border-ivory-200/70 py-2.5 text-sm">
+      {label ? <DietMark labels={d.dietary_labels} decorative className="mt-0.5" /> : <span className="size-[18px] shrink-0" aria-hidden="true" />}
+      <span className="min-w-0">
+        <span className="font-medium text-ink-900">{d.name}</span>
+        {label && <span className="sr-only">, {label.toLowerCase()}</span>}
+        {d.base_ingredients && <span className="block text-xs text-ink-400">{d.base_ingredients}</span>}
+      </span>
+    </li>
+  )
+}
+
 /**
  * Public menu: every available dish by course, in meal order. No prices (packages carry the
  * price). A sticky bar holds search, the diet filter and category shortcuts. Categories are
  * collapsible: while browsing only the first is open; a search opens every category with a match.
+ * Bestsellers come first in each category, with their photograph; the rest are compact lines.
  */
 export default function PublicMenuPage() {
   const { data: c, error, loading, reload } = useAsync(() => getPublicCatalogue(), [])
@@ -45,6 +85,7 @@ export default function PublicMenuPage() {
     return orderMenuCategories(c.categories)
       .map((cat) => ({ ...cat, dishes: c.dishes.filter((d) => d.category_id === cat.id && matchesDiet(d, diet) && matchesTerm(d, t)) }))
       .filter((g) => g.dishes.length)
+      .map((g) => ({ ...g, ...splitBestsellers(g.dishes) }))
   }, [c, diet, t])
 
   if (loading && !c) return <PageLoader label="Loading the menu…" />
@@ -175,21 +216,22 @@ export default function PublicMenuPage() {
                   </button>
                 </h2>
                 {open && (
-                  <ul id={listId} className="grid pb-4 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
-                    {g.dishes.map((d) => {
-                      const label = dietLabel(d.dietary_labels)
-                      return (
-                        <li key={d.id} className="flex items-start gap-2.5 border-t border-ivory-200/70 py-2.5 text-sm">
-                          {label ? <DietMark labels={d.dietary_labels} decorative className="mt-0.5" /> : <span className="size-[18px] shrink-0" aria-hidden="true" />}
-                          <span className="min-w-0">
-                            <span className="font-medium text-ink-900">{d.name}</span>
-                            {label && <span className="sr-only">, {label.toLowerCase()}</span>}
-                            {d.base_ingredients && <span className="block text-xs text-ink-400">{d.base_ingredients}</span>}
-                          </span>
-                        </li>
-                      )
-                    })}
-                  </ul>
+                  <div id={listId} className="pb-4">
+                    {g.bestsellers.length > 0 && (
+                      <ul className="grid grid-cols-2 gap-3 pb-4 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" aria-label={`${g.displayName} bestsellers`}>
+                        {g.bestsellers.map((d) => (
+                          <BestsellerCard key={d.id} dish={d} />
+                        ))}
+                      </ul>
+                    )}
+                    {g.others.length > 0 && (
+                      <ul className="grid sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3" aria-label={g.bestsellers.length > 0 ? `More ${g.displayName}` : undefined}>
+                        {g.others.map((d) => (
+                          <DishRow key={d.id} dish={d} />
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 )}
               </section>
             )
