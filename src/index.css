@@ -3,12 +3,12 @@
 /*
  * Surinder Caterers design tokens — Maroon, Beige & Champagne Gold.
  *
- *   Deep Maroon     #541D25  maroon-800  sidebars, primary buttons, key headings
- *   Muted Maroon    #74343A  maroon-700  hover states, links, secondary emphasis
- *   Warm Beige      #F5EBDD  ivory-100   page backgrounds, subtle fills
- *   Sand Beige      #E8D8C2  ivory-200   borders, dividers, quiet fills
- *   Champagne Gold  #C5A46D  gold-500    highlights, icons, accents (use sparingly)
- *   Ivory           #FFFDF9  ivory-50    cards, panels, content sections
+ *   Deep Maroon     #5A1A27  maroon-800  sidebars, headings, primary buttons, statistics
+ *   Muted Maroon    #742C3A  maroon-700  hover states, links, secondary emphasis
+ *   Warm Beige      #F6EEE1  ivory-100   main page background, subtle fills
+ *   Sand Beige      #E9DCC8  ivory-200   borders, dividers, quiet fills
+ *   Champagne Gold  #C5A46D  gold-500    icons, highlights and decorative accents
+ *   Ivory           #FFFDF9  ivory-50    cards, panels, active navigation
  *
  * All text colours below are ≥ 4.5:1 (WCAG AA) on ivory-50 and ivory-100.
  * Usage examples: bg-ivory-50, text-maroon-800, border-ivory-200, font-display.
@@ -19,19 +19,19 @@
 
   /* Grounds: ivory surfaces on a warm beige page. */
   --color-ivory-50: #fffdf9;
-  --color-ivory-100: #f5ebdd;
-  --color-ivory-200: #e8d8c2;
-  --color-ivory-300: #d8c2a2;
+  --color-ivory-100: #f6eee1;
+  --color-ivory-200: #e9dcc8;
+  --color-ivory-300: #dac6a8;
 
   /* Brand primary. */
-  --color-maroon-50: #f9f1ef;
-  --color-maroon-100: #f0dfdb;
-  --color-maroon-200: #e0c3bf;
-  --color-maroon-500: #9a5a61;
-  --color-maroon-600: #8a4850;
-  --color-maroon-700: #74343a;
-  --color-maroon-800: #541d25;
-  --color-maroon-900: #3d141a;
+  --color-maroon-50: #faf1f2;
+  --color-maroon-100: #f1dfe2;
+  --color-maroon-200: #e2c2c8;
+  --color-maroon-500: #9c5764;
+  --color-maroon-600: #8a4050;
+  --color-maroon-700: #742c3a;
+  --color-maroon-800: #5a1a27;
+  --color-maroon-900: #41121c;
 
   /* Champagne gold. gold-600/700 are the text-safe shades (≥ 4.5:1 on ivory and beige). */
   --color-gold-50: #fbf6ec;
@@ -64,8 +64,8 @@
   --color-ink-500: #5e524d;
   --color-ink-400: #6d605a;
 
-  --shadow-card: 0 1px 2px rgb(84 29 37 / 0.04), 0 10px 28px -16px rgb(84 29 37 / 0.16);
-  --shadow-card-hover: 0 2px 4px rgb(84 29 37 / 0.05), 0 16px 36px -18px rgb(84 29 37 / 0.24);
+  --shadow-card: 0 1px 2px rgb(90 26 39 / 0.04), 0 10px 28px -16px rgb(90 26 39 / 0.16);
+  --shadow-card-hover: 0 2px 4px rgb(90 26 39 / 0.05), 0 16px 36px -18px rgb(90 26 39 / 0.24);
 
   /* Entry animation: a short slide only. Content is fully opaque from the first frame, so it is
      readable immediately; reduced-motion turns it off (below). */
