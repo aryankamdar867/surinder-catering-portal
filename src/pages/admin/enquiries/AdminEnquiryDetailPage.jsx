@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, FileQuestion, FilePlus2, FileText, Mail, Phone, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CalendarDays, FileQuestion, FilePlus2, FileText, Mail, Pencil, Phone, TriangleAlert, Users, UtensilsCrossed } from 'lucide-react'
 import { toast } from 'sonner'
 import DietMark from '@/components/catalogue/DietMark.jsx'
 import Alert from '@/components/feedback/Alert.jsx'
@@ -12,7 +12,6 @@ import { QuotationStatusBadge } from '@/components/quotation/QuotationDocument.j
 import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
-import Field from '@/components/ui/Field.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import { QUANTITY_UNITS } from '@/constants/catalogue.js'
 import { BUDGET_FLEXIBILITY, ENQUIRY_STATUS, SERVICE_TYPES, eventTitle } from '@/constants/enquiry.js'
@@ -30,6 +29,7 @@ import { formatCurrency, formatDate } from '@/utils/format.js'
 import { isExpired } from '@/utils/quotation.js'
 import AdminNotes from './AdminNotes.jsx'
 import AssignmentCard from './AssignmentCard.jsx'
+import DishClusters from '@/components/events/DishClusters.jsx'
 import FunctionsSummary from '@/components/events/FunctionsSummary.jsx'
 import PaymentsCard from '@/components/payments/PaymentsCard.jsx'
 import { APPROVAL_STATUS, EVENT_SOURCES } from '@/constants/packages.js'
@@ -107,12 +107,76 @@ function QuotationCard({ enquiry, onCreate, creating }) {
   )
 }
 
+const EDITABLE = ['submitted', 'under_review', 'quoted']
+
+/** One headline fact (date, guests, service) on the event card. */
+function Fact({ icon: Icon, label, children, emphasis = false }) {
+  return (
+    <div className="rounded-xl border border-ivory-200 bg-ivory-100/70 px-4 py-3">
+      <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink-400">
+        <Icon className="size-3.5 text-gold-600" aria-hidden="true" />
+        {label}
+      </dt>
+      <dd className={cn('mt-1 text-ink-900', emphasis ? 'text-2xl font-bold text-maroon-800' : 'text-sm font-semibold')}>{children}</dd>
+    </div>
+  )
+}
+
+/** Event details: headline facts first, then venue, preferences and the customer's notes. */
+function EventDetailsCard({ enquiry, event: e }) {
+  const details = [
+    ['Venue', [e?.venue_name, e?.venue_address].filter(Boolean).join('\n')],
+    ['Cuisines', e?.cuisine_preferences?.join(', ')],
+    ['Dietary requirements', e?.dietary_requirements],
+    ['Special instructions', e?.special_instructions],
+  ].filter(([, value]) => value)
+  return (
+    <Card>
+      <CardHeader
+        title="Event details"
+        description={eventTitle(e)}
+        action={
+          EDITABLE.includes(enquiry.status) && (
+            <Button to={`/admin/enquiries/${enquiry.id}/edit`} size="sm">
+              <Pencil className="size-4" aria-hidden="true" />
+              Edit event
+            </Button>
+          )
+        }
+      />
+      <CardBody className="space-y-5">
+        <dl className="grid gap-3 sm:grid-cols-3">
+          <Fact icon={CalendarDays} label="Date">
+            {formatEventDate(e?.event_date)}
+            {e?.event_time && <span className="block font-medium text-ink-500">{formatTime(e.event_time)}</span>}
+          </Fact>
+          <Fact icon={Users} label="Guests" emphasis>
+            {e?.guest_count?.toLocaleString('en-IN') ?? '—'}
+          </Fact>
+          <Fact icon={UtensilsCrossed} label="Service">
+            {SERVICE_TYPES[e?.service_type]?.label ?? '—'}
+          </Fact>
+        </dl>
+        {details.length > 0 && (
+          <dl className="grid gap-x-6 gap-y-4 border-t border-ivory-200 pt-5 text-sm sm:grid-cols-2">
+            {details.map(([label, value]) => (
+              <div key={label} className={label === 'Special instructions' || label === 'Venue' ? 'sm:col-span-2' : undefined}>
+                <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-400">{label}</dt>
+                <dd className="mt-1 whitespace-pre-line break-words font-medium text-ink-900">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
 export default function AdminEnquiryDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { data: enquiry, error, loading, reload, setData } = useAsync(() => getAdminEnquiry(id), [id])
   const [action, setAction] = useState(null)
-  const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [creating, setCreating] = useState(false)
 
@@ -145,10 +209,9 @@ export default function AdminEnquiryDetailPage() {
   async function applyStatus() {
     setBusy(true)
     try {
-      await setEnquiryStatus(enquiry.id, action, copy.askMessage ? message : null)
+      await setEnquiryStatus(enquiry.id, action, null)
       toast.success(`${enquiry.enquiry_number} is now ${ENQUIRY_STATUS[action].label.toLowerCase()}.`)
       setAction(null)
-      setMessage('')
       setData(await getAdminEnquiry(enquiry.id))
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -177,7 +240,12 @@ export default function AdminEnquiryDetailPage() {
       <PageHeader
         eyebrow={enquiry.enquiry_number}
         title={`${enquiry.contact_name} · ${eventTitle(e)}`}
-        description={`${formatEventDate(e?.event_date)} · ${e?.guest_count?.toLocaleString('en-IN')} guests · received ${formatDate(enquiry.submitted_at)}`}
+        description={
+          <>
+            {formatEventDate(e?.event_date)} · <strong className="font-bold text-ink-900">{e?.guest_count?.toLocaleString('en-IN')} guests</strong> · received{' '}
+            {formatDate(enquiry.submitted_at)}
+          </>
+        }
         actions={actions.map((a) => {
           const c = ENQUIRY_ACTION_COPY[a]
           const disabled = a === 'completed' && !eventPassed
@@ -185,7 +253,7 @@ export default function AdminEnquiryDetailPage() {
             <Button
               key={a}
               size="sm"
-              variant={c.tone === 'danger' ? 'danger' : 'secondary'}
+              variant="secondary"
               onClick={() => setAction(a)}
               disabled={disabled}
               title={disabled ? 'Available on or after the event date' : undefined}
@@ -210,33 +278,15 @@ export default function AdminEnquiryDetailPage() {
         )}
         <Badge>{EVENT_SOURCES[enquiry.source] ?? enquiry.source}</Badge>
         {enquiry.status === 'confirmed' && <Badge tone="success">Final</Badge>}
-        {['submitted', 'under_review', 'quoted'].includes(enquiry.status) && (
-          <Button to={`/admin/enquiries/${enquiry.id}/edit`} variant="ghost" size="sm">Edit event</Button>
-        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
+          <EventDetailsCard enquiry={enquiry} event={e} />
+
           <QuotationCard enquiry={enquiry} onCreate={startQuotation} creating={creating} />
 
           {enquiry.functions?.length > 0 && <FunctionsSummary functions={enquiry.functions} />}
-
-          <Card>
-            <CardHeader title="Event details" />
-            <CardBody>
-              <DetailList
-                items={[
-                  ['Date', `${formatEventDate(e?.event_date)}${e?.event_time ? ` · ${formatTime(e.event_time)}` : ''}`],
-                  ['Guests', e?.guest_count?.toLocaleString('en-IN')],
-                  ['Service', SERVICE_TYPES[e?.service_type]?.label],
-                  ['Cuisines', e?.cuisine_preferences?.join(', ')],
-                  ['Venue', [e?.venue_name, e?.venue_address].filter(Boolean).join('\n'), true],
-                  ['Dietary requirements', e?.dietary_requirements, true],
-                  ['Special instructions', e?.special_instructions, true],
-                ]}
-              />
-            </CardBody>
-          </Card>
 
           {(enquiry.source === 'account' || enquiry.menu.length > 0) && (
             <Card>
@@ -249,24 +299,26 @@ export default function AdminEnquiryDetailPage() {
                   <p className="text-sm text-ink-500">The customer didn't choose any dishes.</p>
                 ) : (
                   <>
-                    <ul className="divide-y divide-ivory-200">
-                      {enquiry.menu.map((m) => (
-                        <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
-                          <DietMark labels={m.dietary_labels} />
-                          <span className="min-w-0 flex-1">
-                            <span className="font-medium text-ink-900">{m.dish_name}</span>
-                            {m.source === 'ai' && <Badge className="ml-2">AI suggestion</Badge>}
-                            <span className="block text-xs text-ink-400">
-                              {m.category_name} · {m.cuisine_name}
-                            </span>
-                          </span>
-                          <span className="text-ink-500">
-                            {Number(m.quantity).toLocaleString('en-IN')} {QUANTITY_UNITS[m.pricing_unit] ?? ''} × {priceLabel(m.unit_price, m.pricing_unit)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-2 flex justify-between border-t border-ivory-200 pt-3 text-sm">
+                    <DishClusters
+                      label="Requested dishes by category"
+                      items={enquiry.menu}
+                      renderItem={(m) => (
+                        <div className="flex items-start gap-2.5">
+                          <DietMark labels={m.dietary_labels} className="mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium text-ink-900">
+                              {m.dish_name}
+                              {m.source === 'ai' && <Badge className="ml-2 align-middle">AI suggestion</Badge>}
+                            </p>
+                            <p className="mt-0.5 text-xs text-ink-400">
+                              {m.cuisine_name} · {Number(m.quantity).toLocaleString('en-IN')} {QUANTITY_UNITS[m.pricing_unit] ?? ''} ×{' '}
+                              {priceLabel(m.unit_price, m.pricing_unit)}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    />
+                    <p className="mt-4 flex justify-between border-t border-ivory-200 pt-3 text-sm">
                       <span className="font-medium text-ink-700">Customer's estimate</span>
                       <span className="font-semibold text-maroon-800">{formatCurrency(enquiry.estimated_menu_total)}</span>
                     </p>
@@ -348,32 +400,12 @@ export default function AdminEnquiryDetailPage() {
         open={Boolean(action)}
         title={copy?.title}
         tone={copy?.tone}
-        message={
-          <>
-            <p>{copy?.message}</p>
-            {copy?.askMessage && (
-              <Field
-                className="mt-4"
-                label="Message to the customer"
-                optional
-                as="textarea"
-                rows={3}
-                maxLength={1000}
-                value={message}
-                onChange={(ev) => setMessage(ev.target.value)}
-                hint="Shown in their notifications. Leave blank for a standard message."
-              />
-            )}
-          </>
-        }
+        message={copy?.message}
         confirmLabel={copy?.confirm}
         cancelLabel="Back"
         loading={busy}
         onConfirm={applyStatus}
-        onCancel={() => {
-          setAction(null)
-          setMessage('')
-        }}
+        onCancel={() => setAction(null)}
       />
     </>
   )

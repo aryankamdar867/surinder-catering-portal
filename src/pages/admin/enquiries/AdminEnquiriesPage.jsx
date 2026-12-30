@@ -164,7 +164,7 @@ export default function AdminEnquiriesPage() {
                           </span>
                           <span className="inline-flex items-center gap-1.5">
                             <Users className="size-4 text-ink-400" aria-hidden="true" />
-                            {enq.event?.guest_count?.toLocaleString('en-IN')} guests
+                            <strong className="font-bold text-ink-900">{enq.event?.guest_count?.toLocaleString('en-IN')} guests</strong>
                           </span>
                           <span className="inline-flex items-center gap-1.5">
                             <Phone className="size-4 text-ink-400" aria-hidden="true" />

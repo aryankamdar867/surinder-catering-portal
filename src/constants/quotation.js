@@ -55,15 +55,15 @@ export const DISCOUNT_TYPES = {
 export const GST_PRESETS = [0, 5, 18]
 
 /**
- * Status changes an owner can make by hand (mirrors set_enquiry_status() in
- * supabase/migrations/20261126090000_quotation_workflow.sql). "Quoted" and
- * "confirmed" only happen through the quotation itself.
+ * Status changes an owner can make by hand on the enquiry page (a subset of what
+ * set_enquiry_status() in supabase/migrations/20261126090000_quotation_workflow.sql allows).
+ * "Quoted" and "confirmed" only happen through the quotation itself. Declining and cancelling
+ * are not offered on the enquiry page (removed at the owner's request, 2026-12-30); the database
+ * still supports both statuses.
  */
 export const ENQUIRY_ACTIONS = {
-  submitted: ['under_review', 'declined', 'cancelled'],
-  under_review: ['declined', 'cancelled'],
-  quoted: ['declined', 'cancelled'],
-  confirmed: ['completed', 'cancelled'],
+  submitted: ['under_review'],
+  confirmed: ['completed'],
 }
 
 export const ENQUIRY_ACTION_COPY = {
@@ -73,22 +73,6 @@ export const ENQUIRY_ACTION_COPY = {
     message: 'The customer will see that you are working on their enquiry.',
     confirm: 'Mark under review',
     tone: 'primary',
-  },
-  declined: {
-    label: 'Decline',
-    title: 'Decline this enquiry?',
-    message: 'The customer will be told you are unable to cater this event. Any quotation awaiting a reply is withdrawn.',
-    confirm: 'Decline enquiry',
-    tone: 'danger',
-    askMessage: true,
-  },
-  cancelled: {
-    label: 'Cancel',
-    title: 'Cancel this enquiry?',
-    message: 'Use this when the customer has asked to cancel. Any quotation awaiting a reply is withdrawn.',
-    confirm: 'Cancel enquiry',
-    tone: 'danger',
-    askMessage: true,
   },
   completed: {
     label: 'Mark completed',
