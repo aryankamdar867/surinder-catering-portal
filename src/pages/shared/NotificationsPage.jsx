@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import { BellOff, CheckCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import Alert from '@/components/feedback/Alert.jsx'
@@ -19,6 +20,8 @@ const onError = (message) => message && toast.error(message)
 export default function NotificationsPage() {
   const list = useNotificationList({ onError })
   const { items, unread, loading, error, filter, setFilter } = list
+  // The owner gets a denser list; customers and salespeople keep the larger cards.
+  const compact = useLocation().pathname.startsWith('/admin')
 
   if (loading) return <PageLoader label="Loading notifications…" />
 
@@ -57,10 +60,10 @@ export default function NotificationsPage() {
       )}
 
       {items.length > 0 ? (
-        <ul className="space-y-3 sm:space-y-4">
+        <ul className={compact ? 'space-y-2' : 'space-y-3 sm:space-y-4'}>
           {items.map((n) => (
             <li key={n.id}>
-              <NotificationCard notification={n} onFollow={list.follow} onToggleRead={list.toggleRead} onDelete={list.remove} />
+              <NotificationCard notification={n} compact={compact} onFollow={list.follow} onToggleRead={list.toggleRead} onDelete={list.remove} />
             </li>
           ))}
         </ul>
