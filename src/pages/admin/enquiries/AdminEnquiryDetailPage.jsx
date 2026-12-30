@@ -280,12 +280,27 @@ export default function AdminEnquiryDetailPage() {
         {enquiry.status === 'confirmed' && <Badge tone="success">Final</Badge>}
       </div>
 
+      {/* Event, quotation and the people working on it; then the menu across the full width;
+          then contact details beside consent, notes and history. */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <EventDetailsCard enquiry={enquiry} event={e} />
 
           <QuotationCard enquiry={enquiry} onCreate={startQuotation} creating={creating} />
+        </div>
 
+        <div className="space-y-6">
+          <AssignmentCard
+            key={enquiry.assigned_to ?? 'none'}
+            enquiry={enquiry}
+            onChange={async () => setData(await getAdminEnquiry(enquiry.id))}
+          />
+
+          <PaymentsCard enquiryId={enquiry.id} canRecord />
+        </div>
+      </div>
+
+      <div className="mt-6 space-y-6">
           {enquiry.functions?.length > 0 && <FunctionsSummary functions={enquiry.functions} />}
 
           {(enquiry.source === 'account' || enquiry.menu.length > 0) && (
@@ -327,7 +342,10 @@ export default function AdminEnquiryDetailPage() {
               </CardBody>
             </Card>
           )}
+      </div>
 
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-6">
           <Card>
             <CardHeader title="Contact & budget" />
             <CardBody>
@@ -349,14 +367,6 @@ export default function AdminEnquiryDetailPage() {
         </div>
 
         <div className="space-y-6">
-          <AssignmentCard
-            key={enquiry.assigned_to ?? 'none'}
-            enquiry={enquiry}
-            onChange={async () => setData(await getAdminEnquiry(enquiry.id))}
-          />
-
-          <PaymentsCard enquiryId={enquiry.id} canRecord />
-
           {enquiry.customer && <WhatsappCard customer={enquiry.customer} />}
 
           <AdminNotes
