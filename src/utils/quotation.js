@@ -66,6 +66,12 @@ export const draftVersion = (quotation) => quotation?.versions?.find((v) => v.st
 export const currentVersion = (quotation) =>
   quotation?.versions?.find((v) => v.id === quotation.current_version_id) ?? null
 
+/** Current sent version if set, otherwise the latest version by version_number. */
+export const latestVersion = (quotation) =>
+  currentVersion(quotation) ??
+  [...(quotation?.versions ?? [])].sort((a, b) => (b.version_number ?? 0) - (a.version_number ?? 0))[0] ??
+  null
+
 /** Display status: a sent quotation past its date shows as expired. */
 export function displayStatus(quotation) {
   if (quotation.status === 'sent' && isExpired(currentVersion(quotation))) return 'expired'

@@ -15,11 +15,11 @@ const CONSENT_COLUMNS =
 const ASSIGNEE_COLUMNS = 'assigned_to, assigned_at, assignee:profiles!enquiries_assigned_to_fkey(full_name, email, is_active)'
 
 const LIST_COLUMNS =
-  'id, enquiry_number, status, source, contact_name, contact_phone, company_name, estimated_menu_total, submitted_at, ' +
+  'id, enquiry_number, customer_ref, status, source, contact_name, contact_phone, company_name, estimated_menu_total, submitted_at, ' +
   `${ASSIGNEE_COLUMNS}, ` +
   'event:event_details(event_type, event_type_other, event_date, guest_count, venue_name), ' +
   `${CONSENT_COLUMNS}, ` +
-  'quotations(id, quotation_number, status, approval_status, negotiations:quotation_negotiations(id, kind), versions:quotation_versions!quotation_versions_quotation_id_fkey(status, pricing_pending))'
+  'quotations(id, quotation_number, status, approval_status, current_version_id, negotiations:quotation_negotiations(id, kind), versions:quotation_versions!quotation_versions_quotation_id_fkey(id, version_number, status, total_amount, valid_until, pricing_pending))'
 
 const detailColumns = (versionExtras = '') =>
   'id, enquiry_number, customer_id, customer_ref, status, contact_name, contact_phone, contact_email, address, company_name, ' +
