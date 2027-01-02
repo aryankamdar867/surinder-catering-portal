@@ -39,7 +39,7 @@
   --color-gold-300: #e8d5ae;
   --color-gold-400: #d3b985;
   --color-gold-500: #c5a46d;
-  --color-gold-600: #7a5a28;
+  --color-gold-600: #7a5a1f;
   --color-gold-700: #5f451d;
 
   /* Errors, destructive actions and declined states: a brick red kept distinct from the maroon brand. */
@@ -59,10 +59,10 @@
   --color-nonveg: #d81e1e;
 
   /* Warm neutrals for text. */
-  --color-ink-900: #241a1b;
+  --color-ink-900: #2b2220;
   --color-ink-700: #463a38;
-  --color-ink-500: #5e524d;
-  --color-ink-400: #6d605a;
+  --color-ink-500: #5e4e48;
+  --color-ink-400: #6b5b55;
 
   --shadow-card: 0 1px 2px rgb(90 26 39 / 0.04), 0 10px 28px -16px rgb(90 26 39 / 0.16);
   --shadow-card-hover: 0 2px 4px rgb(90 26 39 / 0.05), 0 16px 36px -18px rgb(90 26 39 / 0.24);

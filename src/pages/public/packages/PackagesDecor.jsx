@@ -124,7 +124,7 @@ const COURSE_ICONS = [
 export function CourseIcon({ label }) {
   const key = String(label ?? '').toLowerCase()
   const Icon = COURSE_ICONS.find(([match]) => key.includes(match))?.[1] ?? Utensils
-  return <Icon className="size-4 shrink-0 text-maroon-700/80" strokeWidth={1.6} aria-hidden="true" />
+  return <Icon className="size-4 shrink-0 text-ink-700" strokeWidth={1.7} aria-hidden="true" />
 }
 
 export function AddonCategoryIcon({ code }) {
@@ -133,12 +133,12 @@ export function AddonCategoryIcon({ code }) {
       : code === 'desserts' ? CakeSlice
         : code === 'theme_counters' ? Flame
           : ChefHat
-  return <Icon className="size-5 text-maroon-700" strokeWidth={1.6} aria-hidden="true" />
+  return <Icon className="size-5 text-maroon-800" strokeWidth={1.7} aria-hidden="true" />
 }
 
 export function OptionCategoryIcon({ code }) {
   const Icon = code === 'dietary' ? Leaf : Utensils
-  return <Icon className="size-5 text-maroon-700" strokeWidth={1.7} aria-hidden="true" />
+  return <Icon className="size-5 text-maroon-800" strokeWidth={1.7} aria-hidden="true" />
 }
 
 const ADDON_ITEM_ICONS = [
@@ -175,5 +175,5 @@ export function AddonItemIcon({ name, categoryCode }) {
         : categoryCode === 'dietary' ? Leaf
           : Utensils
   const Icon = ADDON_ITEM_ICONS.find(([match]) => key.includes(match))?.[1] ?? fallback
-  return <Icon className="mt-0.5 size-4 shrink-0 text-maroon-700/75" strokeWidth={1.6} aria-hidden="true" />
+  return <Icon className="mt-0.5 size-4 shrink-0 text-ink-700" strokeWidth={1.7} aria-hidden="true" />
 }
