@@ -8,6 +8,7 @@ import Field from '@/components/ui/Field.jsx'
 import { PAYMENT_METHODS } from '@/constants/packages.js'
 import { useAsync } from '@/hooks/useAsync.js'
 import { getPayments, recordPayment, voidPayment } from '@/services/paymentService.js'
+import { cn } from '@/utils/cn.js'
 import { todayInIndia } from '@/utils/dates.js'
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatCurrency, formatDate } from '@/utils/format.js'
@@ -69,11 +70,52 @@ export default function PaymentsCard({ enquiryId, canRecord }) {
         {!s?.quotation_id ? (
           <p className="text-ink-500">Payments can be recorded once an approved quotation has been sent.</p>
         ) : (
-          <dl className="grid grid-cols-3 gap-2 rounded-xl bg-ivory-100 p-3 text-center">
-            <div><dt className="text-xs text-ink-400">Quotation total</dt><dd className="font-semibold">{formatCurrency(s.quotation_total)}</dd></div>
-            <div><dt className="text-xs text-ink-400">Paid</dt><dd className="font-semibold text-maroon-700">{formatCurrency(s.paid_amount)}</dd></div>
-            <div><dt className="text-xs text-ink-400">Outstanding</dt><dd className="font-semibold text-danger-700">{formatCurrency(s.balance_amount)}</dd></div>
-          </dl>
+          (() => {
+            const total = Number(s.quotation_total) || 0
+            const paid = Number(s.paid_amount) || 0
+            const balance = Number(s.balance_amount) || 0
+            const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((paid / total) * 100))) : 0
+            const isSettled = balance <= 0
+            const isPartial = paid > 0 && balance > 0
+            const statusLabel = isSettled ? 'Paid in full' : isPartial ? 'Partially paid' : 'Unpaid'
+            const balanceTone = isSettled ? 'text-success-700' : isPartial ? 'text-[#8a4b00]' : 'text-danger-700'
+            const barTone = isSettled ? 'bg-success-600' : isPartial ? 'bg-amber-600' : 'bg-danger-500/40'
+
+            return (
+              <div className="space-y-3">
+                <dl className="grid grid-cols-3 gap-2 rounded-xl bg-ivory-100 p-3 text-center">
+                  <div>
+                    <dt className="text-xs text-ink-400">Quotation total</dt>
+                    <dd className="font-semibold tabular-nums">{formatCurrency(s.quotation_total)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-400">Paid</dt>
+                    <dd className="font-semibold text-maroon-700 tabular-nums">{formatCurrency(s.paid_amount)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-400">Outstanding</dt>
+                    <dd className={cn('font-semibold tabular-nums', balanceTone)}>{formatCurrency(s.balance_amount)}</dd>
+                  </div>
+                </dl>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-medium text-ink-500">
+                    <span>{statusLabel}</span>
+                    <span className="font-semibold text-ink-700 tabular-nums">{pct}% paid</span>
+                  </div>
+                  <div
+                    className="h-2 w-full overflow-hidden rounded-full bg-ivory-200"
+                    role="progressbar"
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Payment progress"
+                  >
+                    <div className={cn('h-full rounded-full transition-[width] duration-300', barTone)} style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              </div>
+            )
+          })()
         )}
         {open && (
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">

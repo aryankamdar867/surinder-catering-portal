@@ -70,6 +70,8 @@ test('function dishes are clustered by category', async ({ page }) => {
   const f = data?.find((x) => x.dishes.length > 3)
   test.skip(!f, 'no function with dishes')
   await page.goto(`/admin/enquiries/${f.enquiry_id}`)
+  const showMenus = page.getByRole('button', { name: 'Show menu' })
+  while (await showMenus.count()) await showMenus.first().click()
   const group = page.getByRole('group', { name: `${f.name} dishes by category` }).first()
   await expect(group.getByRole('region')).toHaveCount(new Set(f.dishes.map((d) => d.category_name || 'Other dishes')).size)
   await expect(group.getByRole('listitem')).toHaveCount(f.dishes.length)

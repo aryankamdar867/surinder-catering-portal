@@ -9,6 +9,11 @@ import { assignEnquiry, listActiveSalespersons } from '@/services/staffService.j
 import { getErrorMessage } from '@/utils/errors.js'
 import { formatDate } from '@/utils/format.js'
 
+const formatPersonName = (value) => {
+  if (!value || value.includes('@')) return value ?? ''
+  return value.trim().replace(/\S+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1))
+}
+
 /**
  * Which salesperson looks after this enquiry / event. assign_enquiry() checks the admin and the
  * salesperson in the database, notifies the salesperson and records it in the audit log.
@@ -40,7 +45,7 @@ export default function AssignmentCard({ enquiry, onChange }) {
           <p className="flex items-start gap-2 text-ink-700">
             <UserCheck className="mt-0.5 size-4 shrink-0 text-maroon-700" aria-hidden="true" />
             <span>
-              <span className="font-semibold text-ink-900">{current.full_name || current.email}</span>
+              <span className="font-semibold text-ink-900">{formatPersonName(current.full_name) || current.email}</span>
               {enquiry.assigned_at && <span className="block text-xs text-ink-400">Since {formatDate(enquiry.assigned_at)}</span>}
               {current.is_active === false && <span className="block text-xs font-medium text-danger-600">Deactivated – reassign this enquiry.</span>}
             </span>
@@ -64,7 +69,7 @@ export default function AssignmentCard({ enquiry, onChange }) {
               <option value="">Nobody</option>
               {(salespersons ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.full_name || s.email}
+                  {formatPersonName(s.full_name) || s.email}
                 </option>
               ))}
             </select>

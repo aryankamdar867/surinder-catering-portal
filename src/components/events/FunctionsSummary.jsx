@@ -1,10 +1,60 @@
-import { PackagePlus } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, PackagePlus, UtensilsCrossed } from 'lucide-react'
 import DietMark from '@/components/catalogue/DietMark.jsx'
 import DishClusters from '@/components/events/DishClusters.jsx'
 import Badge from '@/components/ui/Badge.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
 import { FOOD_PREFERENCES, SEGMENTS } from '@/constants/packages.js'
 import { formatEventDate, formatTime } from '@/utils/dates.js'
+
+const COLLAPSE_THRESHOLD = 8
+
+function FunctionMenu({ fn }) {
+  const dishes = fn.dishes ?? []
+  const [open, setOpen] = useState(() => dishes.length <= COLLAPSE_THRESHOLD)
+  if (dishes.length === 0) return null
+
+  const categories = [...new Set(dishes.map((d) => d.category_name || 'Other dishes'))]
+  const sorted = [...dishes].sort((a, b) => a.sort_order - b.sort_order)
+  const preview = categories.slice(0, 4).join(', ') + (categories.length > 4 ? ` +${categories.length - 4} more` : '')
+
+  return (
+    <div className="mt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ivory-200 bg-ivory-100/70 px-3.5 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <UtensilsCrossed className="size-4 shrink-0 text-maroon-700" aria-hidden="true" />
+          <span className="font-semibold text-ink-900">
+            Menu ({categories.length} {categories.length === 1 ? 'category' : 'categories'} · {dishes.length}{' '}
+            {dishes.length === 1 ? 'dish' : 'dishes'})
+          </span>
+          {!open && <span className="truncate text-xs text-ink-500">{preview}</span>}
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ivory-300 bg-ivory-50 px-3 py-1 text-xs font-semibold text-maroon-800 transition hover:border-maroon-700 hover:bg-maroon-50 pointer-coarse:min-h-11"
+        >
+          {open ? 'Hide menu' : 'Show menu'}
+          <ChevronDown className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      </div>
+      {open && (
+        <DishClusters
+          className="mt-3"
+          label={`${fn.name} dishes by category`}
+          items={sorted}
+          renderItem={(d) => (
+            <span className="flex items-start gap-2 text-ink-700">
+              <DietMark labels={d.dietary_labels} className="mt-px" />
+              {d.dish_name}
+            </span>
+          )}
+        />
+      )}
+    </div>
+  )
+}
 
 /** The functions of an event: date, guests, preference, package, dishes, add-ons, notes. */
 export default function FunctionsSummary({ functions = [], action }) {
@@ -25,19 +75,7 @@ export default function FunctionsSummary({ functions = [], action }) {
               <Badge>{f.package?.name ?? 'No package (earlier enquiry)'}</Badge>
               {f.segment && f.segment !== 'standard' && <Badge>{SEGMENTS[f.segment]}</Badge>}
             </div>
-            {f.dishes?.length > 0 && (
-              <DishClusters
-                className="mt-3"
-                label={`${f.name} dishes by category`}
-                items={[...f.dishes].sort((a, b) => a.sort_order - b.sort_order)}
-                renderItem={(d) => (
-                  <span className="flex items-start gap-2 text-ink-700">
-                    <DietMark labels={d.dietary_labels} className="mt-px" />
-                    {d.dish_name}
-                  </span>
-                )}
-              />
-            )}
+            <FunctionMenu fn={f} />
             {f.addons?.length > 0 && (
               <section aria-label={`${f.name} add-ons`} className="@container mt-3 rounded-lg border border-gold-300/80 bg-gold-50/70 px-3 py-2.5">
                 <h3 className="flex items-center gap-2 font-sans text-sm font-bold tracking-normal text-maroon-800">
