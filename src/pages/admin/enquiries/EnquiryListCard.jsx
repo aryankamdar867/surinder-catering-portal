@@ -17,6 +17,7 @@ import { getErrorMessage } from '@/utils/errors.js'
 import { formatPrice, formatRelativeTime } from '@/utils/format.js'
 import { isExpired, latestVersion } from '@/utils/quotation.js'
 import { WHATSAPP_LINK_ATTRS, buildWhatsAppLink, normaliseIndianMobile } from '@/utils/whatsapp.js'
+import EnquiryActionsMenu from './EnquiryActionsMenu.jsx'
 
 const STAGE_BORDER = {
   submitted: 'border-l-maroon-800',
@@ -216,6 +217,13 @@ export default function EnquiryListCard({ enq, clientCount, today, salespersons,
             Filter client ({clientCount})
           </Button>
         )}
+
+        <EnquiryActionsMenu
+          enquiry={enq}
+          onStatusChanged={onAssigned}
+          onDeleted={onAssigned}
+          buttonClassName="ml-auto"
+        />
       </div>
     </li>
   )

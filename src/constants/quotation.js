@@ -83,6 +83,23 @@ export const ENQUIRY_ACTION_COPY = {
   },
 }
 
+export const ENQUIRY_CLOSE_COPY = {
+  cancelled: {
+    label: 'Cancel enquiry',
+    title: 'Cancel this enquiry?',
+    message: 'Moves this enquiry to Closed, withdraws any sent quotation, and notifies the customer.',
+    confirm: 'Cancel enquiry',
+    tone: 'danger',
+  },
+  declined: {
+    label: 'Decline enquiry',
+    title: 'Decline this enquiry?',
+    message: 'Marks this enquiry as declined, withdraws any sent quotation, and notifies the customer.',
+    confirm: 'Decline enquiry',
+    tone: 'danger',
+  },
+}
+
 /** Enquiry statuses grouped for the owner's list filters. */
 export const ENQUIRY_FILTERS = [
   ['open', 'Needs action', ['submitted', 'under_review']],

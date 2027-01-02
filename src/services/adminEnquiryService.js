@@ -110,6 +110,25 @@ export function setEnquiryStatus(id, status, message) {
   )
 }
 
+export async function deleteEnquiry(id) {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new Error('Your session has expired. Please sign in again.')
+  let response
+  try {
+    response = await fetch('/api/admin-enquiry-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ enquiry_id: id }),
+    })
+  } catch {
+    throw new Error('Network error. Check your internet connection and try again.')
+  }
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(result.error || "We couldn't delete this enquiry. Please try again.")
+  return result
+}
+
 // --- Internal notes (admins only; authors edit/delete their own) ------------
 
 const NOTE_COLUMNS = 'id, body, author_id, created_at, updated_at, author:profiles(full_name, email)'

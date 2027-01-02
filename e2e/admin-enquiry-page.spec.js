@@ -39,8 +39,13 @@ test('enquiry page: layout, bold guests, clusters, buttons', async ({ page }) =>
   expect(Number(await guests.evaluate((el) => getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(700)
   await expect(main.locator('strong', { hasText: / guests$/ }).first()).toBeVisible()
 
-  // No Cancel / Decline anywhere on the page.
+  // Cancel, Decline and Delete live inside the More actions menu, not as loose buttons.
   await expect(page.getByRole('button', { name: /^(Cancel|Decline)$/ })).toHaveCount(0)
+  const moreActions = page.getByRole('button', { name: 'More actions' })
+  await expect(moreActions).toBeVisible()
+  await moreActions.click()
+  await expect(page.getByRole('menuitem', { name: 'Delete enquiry' })).toBeVisible()
+  await page.keyboard.press('Escape')
 
   // Edit event is outline (secondary) and View / edit links to the quotation.
   const edit = page.getByRole('link', { name: 'Edit event' })

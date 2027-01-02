@@ -20,6 +20,9 @@
     },
     "api/staff.js": {
       "maxDuration": 20
+    },
+    "api/admin-enquiry-delete.js": {
+      "maxDuration": 20
     }
   },
   "headers": [

@@ -58,6 +58,7 @@ import { isExpired } from '@/utils/quotation.js'
 import { WHATSAPP_LINK_ATTRS, buildWhatsAppLink, normaliseIndianMobile } from '@/utils/whatsapp.js'
 import AdminNotes from './AdminNotes.jsx'
 import AssignmentCard from './AssignmentCard.jsx'
+import EnquiryActionsMenu from './EnquiryActionsMenu.jsx'
 import WhatsappCard from './WhatsappCard.jsx'
 
 const timestamp = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -583,28 +584,35 @@ export default function AdminEnquiryDetailPage() {
           </>
         }
         actions={
-          headerPrimaryAction &&
-          (headerPrimaryAction.type === 'followup' ? (
-            <Button as="a" href={headerPrimaryAction.href} {...WHATSAPP_LINK_ATTRS} size="sm" variant="primary">
-              <MessageCircle className="size-4" aria-hidden="true" />
-              {headerPrimaryAction.label}
-            </Button>
-          ) : headerPrimaryAction.type === 'confirm' ? (
-            <Button size="sm" variant="primary" onClick={() => setAction('confirm_booking')}>
-              <CheckCircle2 className="size-4" aria-hidden="true" />
-              {headerPrimaryAction.label}
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant={headerPrimaryAction.disabled ? 'secondary' : 'primary'}
-              onClick={() => setAction(headerPrimaryAction.status)}
-              disabled={headerPrimaryAction.disabled}
-              title={headerPrimaryAction.disabled ? 'Available on or after the event date' : undefined}
-            >
-              {headerPrimaryAction.label}
-            </Button>
-          ))
+          <div className="flex flex-wrap items-center gap-2">
+            {headerPrimaryAction &&
+              (headerPrimaryAction.type === 'followup' ? (
+                <Button as="a" href={headerPrimaryAction.href} {...WHATSAPP_LINK_ATTRS} size="sm" variant="primary">
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  {headerPrimaryAction.label}
+                </Button>
+              ) : headerPrimaryAction.type === 'confirm' ? (
+                <Button size="sm" variant="primary" onClick={() => setAction('confirm_booking')}>
+                  <CheckCircle2 className="size-4" aria-hidden="true" />
+                  {headerPrimaryAction.label}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant={headerPrimaryAction.disabled ? 'secondary' : 'primary'}
+                  onClick={() => setAction(headerPrimaryAction.status)}
+                  disabled={headerPrimaryAction.disabled}
+                  title={headerPrimaryAction.disabled ? 'Available on or after the event date' : undefined}
+                >
+                  {headerPrimaryAction.label}
+                </Button>
+              ))}
+            <EnquiryActionsMenu
+              enquiry={enquiry}
+              onStatusChanged={async () => setData(await getAdminEnquiry(enquiry.id))}
+              onDeleted={() => navigate('/admin/enquiries', { replace: true })}
+            />
+          </div>
         }
       />
 
