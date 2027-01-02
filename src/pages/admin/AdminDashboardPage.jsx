@@ -15,7 +15,7 @@ import { listPaymentSummaries } from '@/services/paymentService.js'
 import { QUEUES, queueOf } from '@/utils/eventForm.js'
 import { formatCurrency } from '@/utils/format.js'
 
-/** Counts per workflow queue and the outstanding balance, linking to the approvals page. */
+/** Counts per workflow queue and the outstanding balance, linking to enquiries and events. */
 function WorkflowSummary() {
   const { data } = useAsync(async () => {
     const [events, payments] = await Promise.all([listEvents(), listPaymentSummaries()])
@@ -25,7 +25,7 @@ function WorkflowSummary() {
   const counts = Object.fromEntries(QUEUES.map(([k]) => [k, data.events.filter((e) => queueOf(e) === k).length]))
   return (
     <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-      {[['new', '/admin/enquiries'], ['pending', '/admin/approvals'], ['pricing', '/admin/approvals'], ['changes', '/admin/approvals'], ['final', '/admin/events']].map(([k, to]) => (
+      {[['new', '/admin/enquiries'], ['pending', '/admin/enquiries'], ['pricing', '/admin/enquiries'], ['changes', '/admin/enquiries'], ['final', '/admin/events']].map(([k, to]) => (
         <Link key={k} to={to} className="rounded-2xl border border-ivory-200 bg-ivory-50 p-4 shadow-card transition hover:border-maroon-600/50 hover:shadow-card-hover">
           <p className="font-display text-4xl font-semibold leading-none text-maroon-800 lining-nums tabular-nums">{counts[k]}</p>
           <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-500">{QUEUES.find(([q]) => q === k)[1]}</p>

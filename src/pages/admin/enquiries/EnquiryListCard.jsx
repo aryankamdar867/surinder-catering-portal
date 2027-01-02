@@ -96,6 +96,9 @@ export default function EnquiryListCard({ enq, clientCount, today, salespersons,
                   {APPROVAL_STATUS.approved.label}
                 </Badge>
               )}
+              {quote?.approval_status === 'pending_approval' && (
+                <Badge tone={APPROVAL_STATUS.pending_approval.tone}>{APPROVAL_STATUS.pending_approval.label}</Badge>
+              )}
               {quote && !showApprovedPill && <QuotationStatusBadge status={quoteStatus} />}
               {quote && <NegotiationStatusBadge entries={quote.negotiations} />}
             </div>

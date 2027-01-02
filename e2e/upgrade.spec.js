@@ -96,9 +96,8 @@ test.describe('admin', () => {
   test.use({ storageState: authFile('admin') })
 
   test('new admin pages work with real data', async ({ page }) => {
-    await page.goto('/admin/approvals')
-    await expect(page.getByRole('heading', { name: 'Approvals & pipeline' })).toBeVisible()
-    await page.getByRole('button', { name: /New enquiries \(\d+\)/ }).click()
+    await page.goto('/admin/enquiries')
+    await expect(page.getByRole('heading', { name: 'Enquiries' })).toBeVisible()
     await expect(page.getByText('UPG E2E Customer')).toBeVisible()
 
     await page.goto('/admin/packages')
