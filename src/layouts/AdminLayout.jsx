@@ -4,6 +4,7 @@ import { LogOut, Menu, UserRound, X } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext.js'
 import { useSignOut } from '@/auth/useSignOut.js'
 import Logo from '@/components/brand/Logo.jsx'
+import SectionLeaves from '@/components/brand/SectionLeaves.jsx'
 import NotificationBell from '@/components/notifications/NotificationBell.jsx'
 import NotificationPanel from '@/components/notifications/NotificationPanel.jsx'
 import { ADMIN_NAV } from '@/components/navigation/navigation.js'
@@ -127,8 +128,11 @@ export default function AdminLayout({ nav = ADMIN_NAV, label = 'Admin', showProf
             </div>
           )}
 
-          <main className="flex-1 px-4 py-8 sm:px-8 sm:py-10 lg:px-12">
-            <div className="mx-auto max-w-6xl">
+          <main className="relative flex-1 px-4 py-8 sm:px-8 sm:py-10 lg:px-12">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <SectionLeaves />
+            </div>
+            <div className="relative mx-auto max-w-6xl">
               <Outlet />
             </div>
           </main>
