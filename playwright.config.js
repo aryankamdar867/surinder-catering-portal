@@ -28,7 +28,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     // Phone layout, the notification panel, dish photos and bestsellers (the flow test runs once, on desktop).
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(responsive|notifications|dish-images|bestsellers|bestseller-photos|admin-enquiry-page)\.spec\.js/ },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(responsive|notifications|dish-images|bestsellers|bestseller-photos|admin-enquiry-page|whatsapp-share)\.spec\.js/ },
   ],
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,

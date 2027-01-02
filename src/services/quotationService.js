@@ -127,10 +127,10 @@ export function discardDraft(quotationId) {
 }
 
 /**
- * Downloads one version as a PDF from /api/quotation-pdf (built on the server with the
- * caller's own session, so RLS decides access). Saves it with the server's filename.
+ * One version as a PDF from /api/quotation-pdf (built on the server with the caller's own
+ * session, so RLS decides access): { blob, filename }. Nothing is uploaded or made public.
  */
-export async function downloadQuotationPdf(quotationId, versionId) {
+export async function fetchQuotationPdf(quotationId, versionId) {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
   if (!token) throw new Error('Your session has expired. Please sign in again.')
@@ -150,12 +150,23 @@ export async function downloadQuotationPdf(quotationId, versionId) {
   const blob = await response.blob()
   const filename =
     /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'quotation.pdf'
+  return { blob, filename }
+}
+
+/** Saves a blob to the device's downloads under `filename`. */
+export function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob)
   const link = Object.assign(document.createElement('a'), { href: url, download: filename })
   document.body.append(link)
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+/** Downloads one version as a PDF, saved with the server's filename. */
+export async function downloadQuotationPdf(quotationId, versionId) {
+  const { blob, filename } = await fetchQuotationPdf(quotationId, versionId)
+  saveBlob(blob, filename)
 }
 
 /**
@@ -268,4 +279,9 @@ export async function getPackageVersion(versionId) {
   for (const f of v.functions) f.lines.sort((a, b) => a.sort_order - b.sort_order)
   v.items.sort((a, b) => a.sort_order - b.sort_order)
   return v
+}
+
+/** Owner: a customer's registered phone, for "Send via WhatsApp". Read-only. */
+export function getCustomerPhone(customerId) {
+  return run(supabase.from('profiles').select('phone').eq('id', customerId).maybeSingle())
 }

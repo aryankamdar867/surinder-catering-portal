@@ -5,20 +5,8 @@ import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
 import { emailQuotation, resendQuotationEmail } from '@/services/quotationService.js'
 import { formatDateTime } from '@/utils/format.js'
-
-function Row({ icon: Icon, tone, label, children, action }) {
-  const color = { good: 'text-maroon-700', bad: 'text-danger-700', muted: 'text-ink-400' }[tone]
-  return (
-    <div className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
-      <Icon className={`size-5 shrink-0 ${color}`} aria-hidden="true" />
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="font-semibold text-ink-900">{label}</p>
-        <div className="break-words text-ink-500">{children}</div>
-      </div>
-      {action}
-    </div>
-  )
-}
+import Row from './DeliveryRow.jsx'
+import WhatsappShareRow from './WhatsappShareRow.jsx'
 
 /**
  * Owner: how the current sent version reached the customer, portal and email separately.
@@ -128,6 +116,7 @@ export default function DeliveryStatus({ quotation, version, email, onChanged })
           {!quotation.customer_id && <span className="block text-xs text-ink-400">This customer has no portal account: email is how they receive it.</span>}
         </Row>
         {emailRow}
+        <WhatsappShareRow quotation={quotation} version={version} />
       </CardBody>
     </Card>
   )
