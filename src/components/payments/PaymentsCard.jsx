@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MessageCircle, MoreHorizontal } from 'lucide-react'
+import { MessageCircle, MoreHorizontal, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import ConfirmDialog from '@/components/feedback/ConfirmDialog.jsx'
 import Badge from '@/components/ui/Badge.jsx'
@@ -137,17 +137,34 @@ export default function PaymentsCard({ enquiryId, canRecord, customerPhone, cust
     <Card>
       <CardHeader
         title="Advance payments"
+        className="gap-2 sm:px-5"
         action={
           canRecord && s?.quotation_id && !open && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {reminderHref && (
-                <Button as="a" href={reminderHref} {...WHATSAPP_LINK_ATTRS} variant="secondary" size="sm">
-                  <MessageCircle className="size-4" aria-hidden="true" />
-                  Send payment reminder
+                <Button
+                  as="a"
+                  href={reminderHref}
+                  {...WHATSAPP_LINK_ATTRS}
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 gap-1 px-2.5 text-xs pointer-coarse:h-11"
+                  aria-label="Send payment reminder"
+                  title="Send payment reminder"
+                >
+                  <MessageCircle className="size-3.5" aria-hidden="true" />
+                  Remind
                 </Button>
               )}
-              <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-                Record payment
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-8 gap-1 px-2.5 text-xs pointer-coarse:h-11"
+                aria-label="Record payment"
+                onClick={() => setOpen(true)}
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+                Record
               </Button>
             </div>
           )
