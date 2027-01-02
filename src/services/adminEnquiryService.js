@@ -22,7 +22,7 @@ const LIST_COLUMNS =
   'quotations(id, quotation_number, status, approval_status, negotiations:quotation_negotiations(id, kind), versions:quotation_versions!quotation_versions_quotation_id_fkey(status, pricing_pending))'
 
 const detailColumns = (versionExtras = '') =>
-  'id, enquiry_number, customer_id, status, contact_name, contact_phone, contact_email, address, company_name, ' +
+  'id, enquiry_number, customer_id, customer_ref, status, contact_name, contact_phone, contact_email, address, company_name, ' +
   'gst_number, total_budget, per_person_budget, budget_flexibility, estimated_menu_total, submitted_at, updated_at, ' +
   `${CONSENT_COLUMNS}, ${ASSIGNEE_COLUMNS}, source, ${FUNCTION_COLUMNS}, ` +
   'event:event_details(*), ' +
@@ -31,9 +31,11 @@ const detailColumns = (versionExtras = '') =>
   'history:enquiry_status_history(id, from_status, to_status, created_at, by:profiles(full_name, role)), ' +
   'notes:admin_notes(id, body, author_id, created_at, updated_at, author:profiles(full_name, email)), ' +
   'quotations(id, quotation_number, status, approval_status, current_version_id, responded_at, customer_response_note, created_at, ' +
+  'reviews:quotation_reviews(id, action, message, total_amount, created_at, actor:profiles(full_name)), ' +
   'negotiations:quotation_negotiations(id, version_id, actor_role, kind, request_types, amount, guest_count, message, ' +
   'created_at, actor:profiles(full_name)), ' +
-  'versions:quotation_versions!quotation_versions_quotation_id_fkey(id, version_number, status, total_amount, valid_until, sent_at' +
+  'versions:quotation_versions!quotation_versions_quotation_id_fkey(id, version_number, status, pricing_mode, per_person_rate, total_amount, valid_until, sent_at, ' +
+  'functions:quotation_functions(id, function_id, name, package_name, food_preference, rate, sort_order)' +
   `${versionExtras}))`
 
 const DETAIL_COLUMNS = detailColumns()
@@ -63,6 +65,18 @@ export async function getAdminEnquiry(id) {
   if (!UUID_RE.test(id)) throw notFound
   const data = await run(supabase.from('enquiries').select(DETAIL_COLUMNS).eq('id', id).maybeSingle())
   if (!data) throw notFound
+  if (data.customer_ref) {
+    const { data: siblings } = await supabase
+      .from('enquiries')
+      .select('id, enquiry_number, status, submitted_at, event:event_details(event_type, event_type_other, event_date)')
+      .eq('customer_ref', data.customer_ref)
+      .neq('id', data.id)
+      .order('submitted_at', { ascending: false })
+      .limit(5)
+    data.other_enquiries = siblings ?? []
+  } else {
+    data.other_enquiries = []
+  }
   return sortDetail(data)
 }
 

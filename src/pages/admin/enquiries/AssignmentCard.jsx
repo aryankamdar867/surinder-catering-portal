@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import Alert from '@/components/feedback/Alert.jsx'
+import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody, CardHeader } from '@/components/ui/Card.jsx'
 import { useAsync } from '@/hooks/useAsync.js'
@@ -23,6 +24,7 @@ export default function AssignmentCard({ enquiry, onChange }) {
   const [choice, setChoice] = useState(enquiry.assigned_to ?? '')
   const [saving, setSaving] = useState(false)
   const current = enquiry.assignee
+  const dirty = choice !== (enquiry.assigned_to ?? '')
 
   async function save() {
     setSaving(true)
@@ -39,9 +41,12 @@ export default function AssignmentCard({ enquiry, onChange }) {
 
   return (
     <Card>
-      <CardHeader title="Salesperson" />
+      <CardHeader
+        title="Salesperson"
+        action={!current && <Badge tone="gold" className="border-amber-700/35 bg-amber-50 text-[#7c3f00]">Unassigned</Badge>}
+      />
       <CardBody className="space-y-3 text-sm">
-        {current ? (
+        {current && (
           <p className="flex items-start gap-2 text-ink-700">
             <UserCheck className="mt-0.5 size-4 shrink-0 text-maroon-700" aria-hidden="true" />
             <span>
@@ -50,8 +55,6 @@ export default function AssignmentCard({ enquiry, onChange }) {
               {current.is_active === false && <span className="block text-xs font-medium text-danger-600">Deactivated – reassign this enquiry.</span>}
             </span>
           </p>
-        ) : (
-          <p className="text-ink-500">Not assigned to anyone.</p>
         )}
         {error ? (
           <Alert tone="error">{getErrorMessage(error)}</Alert>
@@ -66,14 +69,14 @@ export default function AssignmentCard({ enquiry, onChange }) {
               onChange={(ev) => setChoice(ev.target.value)}
               className="min-w-0 flex-1 rounded-xl border border-ivory-300 bg-ivory-50 px-3 py-2 text-sm focus:border-maroon-600 focus:outline-none focus:ring-4 focus:ring-maroon-600/10"
             >
-              <option value="">Nobody</option>
+              <option value="">{current ? 'Unassign' : 'Select salesperson'}</option>
               {(salespersons ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
                   {formatPersonName(s.full_name) || s.email}
                 </option>
               ))}
             </select>
-            <Button size="sm" onClick={save} loading={saving} disabled={!salespersons || choice === (enquiry.assigned_to ?? '')}>
+            <Button size="sm" variant={dirty ? 'primary' : 'secondary'} onClick={save} loading={saving} disabled={!salespersons || !dirty}>
               {current ? 'Reassign' : 'Assign'}
             </Button>
           </div>

@@ -30,3 +30,18 @@ export function formatTime(value) {
   const suffix = h >= 12 ? 'pm' : 'am'
   return `${((h + 11) % 12) + 1}:${String(min).padStart(2, '0')} ${suffix}`
 }
+
+/** Relative day label against India time, e.g. "today", "tomorrow", "in 18 days", "3 days ago". */
+export function formatRelativeEventDate(iso, reference = todayInIndia()) {
+  if (!iso || !reference) return null
+  const toUtcDay = (s) => {
+    const [y, m, d] = s.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
+  }
+  const diff = Math.round((toUtcDay(iso) - toUtcDay(reference)) / 86_400_000)
+  if (!Number.isFinite(diff)) return null
+  if (diff === 0) return 'today'
+  if (diff === 1) return 'tomorrow'
+  if (diff === -1) return 'yesterday'
+  return diff > 1 ? `in ${diff} days` : `${Math.abs(diff)} days ago`
+}

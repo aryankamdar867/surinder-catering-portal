@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { MessageCircle, MoreHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import ConfirmDialog from '@/components/feedback/ConfirmDialog.jsx'
 import Badge from '@/components/ui/Badge.jsx'
@@ -11,17 +12,70 @@ import { getPayments, recordPayment, voidPayment } from '@/services/paymentServi
 import { cn } from '@/utils/cn.js'
 import { todayInIndia } from '@/utils/dates.js'
 import { getErrorMessage } from '@/utils/errors.js'
-import { formatCurrency, formatDate } from '@/utils/format.js'
+import { formatCurrency, formatDate, formatPrice } from '@/utils/format.js'
+import { WHATSAPP_LINK_ATTRS, buildWhatsAppLink, normaliseIndianMobile } from '@/utils/whatsapp.js'
 
 const selectClass = 'block w-full rounded-xl border border-ivory-300 bg-ivory-50 px-4 py-3 text-sm focus:border-maroon-600 focus:outline-none focus:ring-4 focus:ring-maroon-600/10'
+
+function PaymentRowMenu({ onVoid }) {
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onPointer = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false)
+    }
+    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('pointerdown', onPointer)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', onPointer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div ref={wrapRef} className="relative ml-auto">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Payment actions"
+        aria-expanded={open}
+        className="grid size-8 place-items-center rounded-lg text-ink-500 transition hover:bg-ivory-200/70 hover:text-ink-900 pointer-coarse:size-11"
+      >
+        <MoreHorizontal className="size-4" aria-hidden="true" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-36 rounded-xl border border-ivory-200 bg-ivory-50 p-1 shadow-card">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onVoid()
+            }}
+            className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-semibold text-danger-700 transition hover:bg-danger-50"
+          >
+            Void payment
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /**
  * Advance payments of one event. Admins record and void (never edit or delete); assigned
  * salespersons see the same list read-only. The database rejects anything that would make
  * the total paid exceed the approved quotation.
  */
-export default function PaymentsCard({ enquiryId, canRecord }) {
-  const { data, error, reload } = useAsync(() => getPayments(enquiryId), [enquiryId])
+export default function PaymentsCard({ enquiryId, canRecord, customerPhone, customerName, enquiryNumber, onDataChange }) {
+  const { data, error, reload } = useAsync(async () => {
+    const res = await getPayments(enquiryId)
+    onDataChange?.(res)
+    return res
+  }, [enquiryId])
   const blank = { amount: '', paidOn: todayInIndia(), method: 'upi', reference: '', notes: '' }
   const [form, setForm] = useState(blank)
   const [open, setOpen] = useState(false)
@@ -31,6 +85,11 @@ export default function PaymentsCard({ enquiryId, canRecord }) {
   const s = data?.summary
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
+  async function refresh() {
+    const res = await reload()
+    if (res) onDataChange?.(res)
+  }
+
   async function save(ev) {
     ev.preventDefault()
     setBusy(true)
@@ -39,7 +98,7 @@ export default function PaymentsCard({ enquiryId, canRecord }) {
       toast.success('Payment recorded.')
       setForm(blank)
       setOpen(false)
-      reload()
+      await refresh()
     } catch (err) {
       toast.error(getErrorMessage(err))
     } finally {
@@ -54,7 +113,7 @@ export default function PaymentsCard({ enquiryId, canRecord }) {
       toast.success('Payment voided.')
       setVoiding(null)
       setReason('')
-      reload()
+      await refresh()
     } catch (err) {
       toast.error(getErrorMessage(err))
     } finally {
@@ -62,39 +121,65 @@ export default function PaymentsCard({ enquiryId, canRecord }) {
     }
   }
 
+  const total = Number(s?.quotation_total) || 0
+  const paid = Number(s?.paid_amount) || 0
+  const balance = Number(s?.balance_amount) || 0
+  const waMobile = normaliseIndianMobile(customerPhone)
+  const reminderHref =
+    waMobile && balance > 0
+      ? buildWhatsAppLink(
+          waMobile,
+          `Hi${customerName ? ` ${customerName}` : ''}, gentle reminder regarding the outstanding balance of ${formatPrice(balance)} for ${enquiryNumber || 'your event'} with Surinder Caterers.`,
+        )
+      : null
+
   return (
     <Card>
-      <CardHeader title="Advance payments" action={canRecord && s?.quotation_id && !open && <Button size="sm" onClick={() => setOpen(true)}>Record payment</Button>} />
+      <CardHeader
+        title="Advance payments"
+        action={
+          canRecord && s?.quotation_id && !open && (
+            <div className="flex flex-wrap gap-2">
+              {reminderHref && (
+                <Button as="a" href={reminderHref} {...WHATSAPP_LINK_ATTRS} variant="secondary" size="sm">
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  Send payment reminder
+                </Button>
+              )}
+              <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+                Record payment
+              </Button>
+            </div>
+          )
+        }
+      />
       <CardBody className="space-y-4 text-sm">
         {error && <p className="text-danger-700">{getErrorMessage(error)}</p>}
         {!s?.quotation_id ? (
           <p className="text-ink-500">Payments can be recorded once an approved quotation has been sent.</p>
         ) : (
           (() => {
-            const total = Number(s.quotation_total) || 0
-            const paid = Number(s.paid_amount) || 0
-            const balance = Number(s.balance_amount) || 0
             const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((paid / total) * 100))) : 0
             const isSettled = balance <= 0
             const isPartial = paid > 0 && balance > 0
             const statusLabel = isSettled ? 'Paid in full' : isPartial ? 'Partially paid' : 'Unpaid'
-            const balanceTone = isSettled ? 'text-success-700' : isPartial ? 'text-[#8a4b00]' : 'text-danger-700'
-            const barTone = isSettled ? 'bg-success-600' : isPartial ? 'bg-amber-600' : 'bg-danger-500/40'
+            const balanceTone = isSettled ? 'text-success-700' : isPartial ? 'text-maroon-800' : 'text-danger-700'
+            const barTone = isSettled ? 'bg-success-600' : isPartial ? 'bg-maroon-800' : 'bg-gold-500/40'
 
             return (
               <div className="space-y-3">
-                <dl className="grid grid-cols-3 gap-2 rounded-xl bg-ivory-100 p-3 text-center">
+                <dl className="grid grid-cols-1 gap-3 rounded-xl bg-ivory-100 p-3.5 sm:grid-cols-3 sm:items-end">
                   <div>
-                    <dt className="text-xs text-ink-400">Quotation total</dt>
-                    <dd className="font-semibold tabular-nums">{formatCurrency(s.quotation_total)}</dd>
+                    <dt className="text-xs font-medium text-ink-500">Quotation total</dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-ink-900 tabular-nums">{formatPrice(s.quotation_total)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-ink-400">Paid</dt>
-                    <dd className="font-semibold text-maroon-700 tabular-nums">{formatCurrency(s.paid_amount)}</dd>
+                    <dt className="text-xs font-medium text-ink-500">Paid</dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-maroon-800 tabular-nums">{formatPrice(s.paid_amount)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-ink-400">Outstanding</dt>
-                    <dd className={cn('font-semibold tabular-nums', balanceTone)}>{formatCurrency(s.balance_amount)}</dd>
+                    <dt className="text-xs font-semibold text-ink-700">Outstanding</dt>
+                    <dd className={cn('mt-0.5 text-xl font-bold leading-tight tabular-nums', balanceTone)}>{formatPrice(s.balance_amount)}</dd>
                   </div>
                 </dl>
                 <div className="space-y-1.5">
@@ -142,8 +227,8 @@ export default function PaymentsCard({ enquiryId, canRecord }) {
                 <span className={p.voided_at ? 'text-ink-400 line-through' : 'font-semibold text-ink-900'}>{formatCurrency(p.amount)}</span>
                 <span className="text-ink-500">{formatDate(p.paid_on)} · {PAYMENT_METHODS[p.method]}{p.reference ? ` · ${p.reference}` : ''}</span>
                 {p.voided_at && <Badge tone="danger" title={p.void_reason}>Void</Badge>}
+                {canRecord && !p.voided_at && <PaymentRowMenu onVoid={() => setVoiding(p)} />}
                 <span className="basis-full text-xs text-ink-400">Recorded by {p.recorder?.full_name ?? 'admin'}{p.notes ? ` · ${p.notes}` : ''}{p.voided_at ? ` · voided: ${p.void_reason}` : ''}</span>
-                {canRecord && !p.voided_at && <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setVoiding(p)}>Void</Button>}
               </li>
             ))}
           </ul>

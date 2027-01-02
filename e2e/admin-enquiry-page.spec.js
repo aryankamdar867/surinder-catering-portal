@@ -42,11 +42,11 @@ test('enquiry page: layout, bold guests, clusters, buttons', async ({ page }) =>
   // No Cancel / Decline anywhere on the page.
   await expect(page.getByRole('button', { name: /^(Cancel|Decline)$/ })).toHaveCount(0)
 
-  // Edit event looks exactly like Open quotation.
+  // Edit event is outline (secondary) and View / edit links to the quotation.
   const edit = page.getByRole('link', { name: 'Edit event' })
-  const open = page.getByRole('link', { name: /^(Open quotation|Continue editing)$/ })
+  const open = page.getByRole('link', { name: 'View / edit' })
   await expect(edit).toBeVisible()
-  expect(await edit.getAttribute('class')).toBe(await open.getAttribute('class'))
+  await expect(open).toBeVisible()
   const box = async (l) => l.evaluate((el) => { const r = el.getBoundingClientRect(); return Math.round(r.height) })
   expect(await box(edit)).toBe(await box(open))
 
