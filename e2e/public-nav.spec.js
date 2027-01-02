@@ -1,6 +1,5 @@
-// Public navigation: the header has the site links, "My account" (customer login) and
-// "Enquire now"; on phones the links sit behind a menu button. Team sign-in is a small
-// "Team login" link in the footer that leads to a choice of Sales or Admin login.
+// Public navigation: the header has the site links, "Team login" next to "Enquire now"
+// (behind the mobile menu on narrow phones), and a "Team login" link in the footer.
 import { expect, horizontalOverflow, test } from './support/fixtures.js'
 
 const SIZES = [
@@ -10,23 +9,22 @@ const SIZES = [
   { width: 360, height: 740 },
 ]
 
-test('header: no team logins; My account and Enquire now; nothing cut off', async ({ page }) => {
+test('header: Team login next to Enquire now; no My account; nothing cut off', async ({ page }) => {
   for (const size of SIZES) {
     await page.setViewportSize(size)
     await page.goto('/')
     const header = page.locator('header')
-    await expect(header.getByRole('link', { name: /staff login|admin login|sales login|team login/i })).toHaveCount(0)
+    await expect(header.getByRole('link', { name: 'My account' })).toHaveCount(0)
     await expect(header.getByRole('link', { name: 'Surinder Caterers home' })).toBeVisible()
     await expect(header.getByText('Surinder Caterers', { exact: true })).toBeVisible()
     await expect(header.getByRole('link', { name: 'Enquire now' })).toBeVisible()
 
     if (size.width < 768) {
-      await expect(header.getByRole('link', { name: 'My account' })).toBeHidden()
       await header.getByRole('button', { name: 'Open menu' }).click()
     }
-    const account = header.getByRole('link', { name: 'My account' })
-    await expect(account).toBeVisible()
-    await expect(account).toHaveAttribute('href', '/login')
+    const teamLogin = header.getByRole('link', { name: 'Team login' }).locator('visible=true').first()
+    await expect(teamLogin).toBeVisible()
+    await expect(teamLogin).toHaveAttribute('href', '/team-login')
     for (const name of ['Menu', 'Packages & prices', 'Enquire']) {
       await expect(header.getByRole('link', { name, exact: true })).toBeVisible()
     }
@@ -40,18 +38,12 @@ test('header: no team logins; My account and Enquire now; nothing cut off', asyn
   }
 })
 
-test('footer Team login offers Sales and Admin login', async ({ page }) => {
+test('Team login opens unified Sales & Admin sign-in page', async ({ page }) => {
   await page.goto('/')
   await page.locator('footer').getByRole('link', { name: 'Team login' }).click()
   await expect(page).toHaveURL(/\/team-login$/)
   await expect(page.getByRole('heading', { name: 'Team login' })).toBeVisible()
-  await page.getByRole('link', { name: /Sales login/ }).click()
-  await expect(page).toHaveURL(/\/sales\/login$/)
-  await expect(page.getByRole('heading', { name: 'Sales login' })).toBeVisible()
-  await page.goto('/team-login')
-  await page.getByRole('link', { name: /Admin login/ }).click()
-  await expect(page).toHaveURL(/\/admin\/login$/)
-  await expect(page.getByRole('heading', { name: 'Admin login' })).toBeVisible()
+  await expect(page.getByText('Customer login')).toHaveCount(0)
 })
 
 test('Enquire on a package opens the enquiry form with that package selected', async ({ page }) => {
@@ -85,10 +77,10 @@ test('no "pending admin pricing" before a package is chosen', async ({ page }) =
   await expect(page.getByText('Choose a package to see an estimated total').first()).toBeVisible()
 })
 
-test('customer login and sign-up routes still work when visited directly', async ({ page }) => {
-  for (const path of ['/login', '/register']) {
-    const res = await page.goto(path)
-    expect(res.ok()).toBeTruthy()
+test('legacy login routes redirect to unified Team login', async ({ page }) => {
+  for (const path of ['/login', '/admin/login', '/sales/login']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/team-login$/)
     await expect(page.locator('input[type="email"]')).toBeVisible()
   }
 })

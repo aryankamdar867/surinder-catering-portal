@@ -52,8 +52,8 @@ test.describe('public site', () => {
     await page.goto('/menu')
     await expect(page.getByRole('heading', { name: /dishes to choose from/ })).toBeVisible()
     await page.locator('footer').getByRole('link', { name: 'Team login' }).click()
-    await page.getByRole('link', { name: /Sales login/ }).click()
-    await expect(page.getByRole('heading', { name: 'Sales login' })).toBeVisible()
+    await expect(page).toHaveURL(/\/team-login$/)
+    await expect(page.getByRole('heading', { name: 'Team login' })).toBeVisible()
   })
 
   test('a visitor sends a two-function enquiry without an account', async ({ page }) => {

@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
           If an account exists for <strong className="text-ink-900">{sentTo}</strong>, we&rsquo;ve sent a link to
           reset your password. Open it on this device and browser.
         </p>
-        <Button to="/login" variant="secondary" className="mt-8">
+        <Button to="/team-login" variant="secondary" className="mt-8">
           Back to sign in
         </Button>
       </div>
@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
       </form>
       <p className="mt-8 text-center text-sm text-ink-500">
         Remembered it?{' '}
-        <Link to="/login" className="font-semibold text-maroon-700 hover:text-maroon-900">
+        <Link to="/team-login" className="font-semibold text-maroon-700 hover:text-maroon-900">
           Sign in
         </Link>
       </p>

@@ -22,18 +22,17 @@ const phones = (BUSINESS.phone ?? '').split(',').map((p) => p.trim()).filter(Boo
 const menuLinkClass = ({ isActive }) =>
   cn('block rounded-xl px-4 py-3 text-base font-medium transition', isActive ? 'bg-maroon-800 text-ivory-50' : 'text-ink-700 hover:bg-maroon-50 hover:text-maroon-800')
 
-/** Where the account link goes: a signed-in team member's area, the customer account, or the customer login. */
-function useAccountLink() {
+/** Where the team link goes: signed-in Admin/Sales portal, or Team login when signed out. */
+function useTeamLink() {
   const { loading, user, isAdmin, isSalesperson } = useAuth()
   if (loading) return null
-  if (!user) return { to: '/login', label: 'My account' }
-  if (isAdmin) return { to: '/admin', label: 'Admin' }
-  if (isSalesperson) return { to: '/sales', label: 'Sales' }
-  return { to: '/account', label: 'My account' }
+  if (user && isAdmin) return { to: '/admin', label: 'Admin' }
+  if (user && isSalesperson) return { to: '/sales', label: 'Sales' }
+  return { to: '/team-login', label: 'Team login' }
 }
 
 export default function PublicLayout() {
-  const account = useAccountLink()
+  const teamLink = useTeamLink()
   const [menuOpen, setMenuOpen] = useState(false)
 
   // The phone menu closes when a link in it is chosen and with Escape.
@@ -51,9 +50,13 @@ export default function PublicLayout() {
           <Logo compact className="min-w-0" />
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {SITE_NAV.map((n) => <NavLink key={n.to} to={n.to} className={navClass}>{n.label}</NavLink>)}
-            {account && <NavLink to={account.to} className={navClass}>{account.label}</NavLink>}
           </nav>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {teamLink && (
+              <Button to={teamLink.to} variant="secondary" size="sm" className="hidden sm:inline-flex" onClick={() => setMenuOpen(false)}>
+                {teamLink.label}
+              </Button>
+            )}
             <Button to="/enquire" size="sm" className="px-3 sm:px-3.5" onClick={() => setMenuOpen(false)}>
               Enquire now
             </Button>
@@ -72,7 +75,7 @@ export default function PublicLayout() {
         {menuOpen && (
           <nav id="site-mobile-menu" aria-label="Main (mobile)" className="absolute inset-x-0 top-full border-b border-ivory-200 bg-ivory-50 px-3 py-3 shadow-card md:hidden">
             {SITE_NAV.map((n) => <NavLink key={n.to} to={n.to} className={menuLinkClass} onClick={() => setMenuOpen(false)}>{n.label}</NavLink>)}
-            {account && <NavLink to={account.to} className={menuLinkClass} onClick={() => setMenuOpen(false)}>{account.label}</NavLink>}
+            {teamLink && <NavLink to={teamLink.to} className={menuLinkClass} onClick={() => setMenuOpen(false)}>{teamLink.label}</NavLink>}
           </nav>
         )}
       </header>
@@ -119,7 +122,7 @@ export default function PublicLayout() {
             <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-gold-300">Plan your event</h2>
             <nav aria-label="Footer">
               <ul className="mt-3 space-y-1 text-sm">
-                {[['/menu', 'Our menu'], ['/packages', 'Packages & prices'], ['/enquire', 'Send an enquiry'], ['/login', 'My account']].map(([to, label]) => (
+                {[['/menu', 'Our menu'], ['/packages', 'Packages & prices'], ['/enquire', 'Send an enquiry']].map(([to, label]) => (
                   <li key={to}><Link to={to} className={footerLinkClass}>{label}</Link></li>
                 ))}
               </ul>

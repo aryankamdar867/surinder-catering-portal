@@ -1,14 +1,12 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { AdminGuestOnly, CustomerArea, GuestOnly, RequireAdmin, RequireAuth, RequireSalesperson, SalesGuestOnly } from '@/auth/guards.jsx'
+import { CustomerArea, RequireAdmin, RequireAuth, RequireSalesperson, TeamGuestOnly } from '@/auth/guards.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import AuthLayout from '@/layouts/AuthLayout.jsx'
 import PublicLayout from '@/layouts/PublicLayout.jsx'
 import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage.jsx'
 import LoginPage from '@/pages/auth/LoginPage.jsx'
-import RegisterPage from '@/pages/auth/RegisterPage.jsx'
 import ResetPasswordPage from '@/pages/auth/ResetPasswordPage.jsx'
-import TeamLoginPage from '@/pages/auth/TeamLoginPage.jsx'
 import NotFoundPage from '@/pages/NotFoundPage.jsx'
 import HomePage from '@/pages/public/HomePage.jsx'
 
@@ -61,21 +59,15 @@ export default function App() {
         </Route>
 
         <Route element={<AuthLayout />}>
-          <Route element={<GuestOnly />}>
-            <Route path="login" element={<LoginPage />} />
-            <Route path="register" element={<RegisterPage />} />
-            <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          {/* Single unified Team login for both Salespersons and Admins. */}
+          <Route element={<TeamGuestOnly />}>
+            <Route path="team-login" element={<LoginPage />} />
           </Route>
-          {/* Admin sign-in: same LoginPage and Supabase auth, Admin wording. */}
-          <Route element={<AdminGuestOnly />}>
-            <Route path="admin/login" element={<LoginPage variant="admin" />} />
-          </Route>
-          {/* Salesperson sign-in: same LoginPage and Supabase auth, sales wording. */}
-          <Route element={<SalesGuestOnly />}>
-            <Route path="sales/login" element={<LoginPage variant="sales" />} />
-          </Route>
-          {/* Footer "Team login": a choice between the Sales and Admin sign-in pages. */}
-          <Route path="team-login" element={<TeamLoginPage />} />
+          <Route path="login" element={<Navigate to="/team-login" replace />} />
+          <Route path="admin/login" element={<Navigate to="/team-login" replace />} />
+          <Route path="sales/login" element={<Navigate to="/team-login" replace />} />
+          <Route path="register" element={<Navigate to="/enquire" replace />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
           {/* Not guest-only: the reset link signs the user in with a recovery session. */}
           <Route path="reset-password" element={<ResetPasswordPage />} />
         </Route>

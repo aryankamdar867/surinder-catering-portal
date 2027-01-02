@@ -26,7 +26,7 @@ function readLinkError() {
 }
 
 export default function ResetPasswordPage() {
-  const { loading, user, isAdmin } = useAuth()
+  const { loading, user, isAdmin, isSalesperson } = useAuth()
   const navigate = useNavigate()
   const [linkError] = useState(readLinkError)
   const { values, errors, handleChange, handleSubmit } = useForm({ password: '', confirmPassword: '' }, validate)
@@ -39,7 +39,7 @@ export default function ResetPasswordPage() {
     try {
       await updatePassword(password)
       toast.success('Your password has been updated.')
-      navigate(isAdmin ? '/admin' : '/account', { replace: true })
+      navigate(isAdmin ? '/admin' : isSalesperson ? '/sales' : '/team-login', { replace: true })
     } catch (error) {
       setFailure(getErrorMessage(error))
       setSubmitting(false)

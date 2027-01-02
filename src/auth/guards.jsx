@@ -10,8 +10,6 @@ import { safeRedirect } from '@/utils/navigation.js'
 // These guards only decide what the UI shows. The database (RLS, column privileges and the
 // SECURITY DEFINER functions) is what actually stops a user from reading or changing data.
 
-const startsWith = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`)
-
 /** Where a signed-in user's portal is. */
 function homeFor({ isAdmin, isSalesperson }) {
   if (isAdmin) return '/admin'
@@ -19,10 +17,8 @@ function homeFor({ isAdmin, isSalesperson }) {
   return '/account'
 }
 
-function loginPathFor(pathname) {
-  if (startsWith(pathname, '/admin')) return '/admin/login'
-  if (startsWith(pathname, '/sales')) return '/sales/login'
-  return '/login'
+function loginPathFor() {
+  return '/team-login'
 }
 
 /** Signed-in users only. Sends others to the right sign-in page and brings them back afterwards. */
@@ -34,7 +30,7 @@ export function RequireAuth() {
 
   if (!user) {
     const redirect = encodeURIComponent(location.pathname + location.search)
-    return <Navigate to={`${loginPathFor(location.pathname)}?redirect=${redirect}`} replace />
+    return <Navigate to={`${loginPathFor()}?redirect=${redirect}`} replace />
   }
 
   if (!profile) {
@@ -144,6 +140,33 @@ function StaffGuestOnly({ wanted }) {
               Sign out
             </Button>
           </>
+        }
+      />
+    )
+  }
+  return <Outlet />
+}
+
+export function TeamGuestOnly() {
+  const auth = useAuth()
+  const { loading, user, profile, isAdmin, isSalesperson, signOut } = auth
+  const [searchParams] = useSearchParams()
+
+  if (loading) return <PageLoader />
+  if (user && (isAdmin || isSalesperson)) {
+    return <Navigate to={safeRedirect(searchParams.get('redirect'), homeFor(auth))} replace />
+  }
+  if (user) {
+    return (
+      <StatusScreen
+        icon={ShieldAlert}
+        tone="error"
+        title="Team access only"
+        message={`You're signed in as ${profile?.email ?? user.email}. Sign out to sign in with a Sales or Admin account.`}
+        actions={
+          <Button variant="secondary" onClick={signOut}>
+            Sign out
+          </Button>
         }
       />
     )

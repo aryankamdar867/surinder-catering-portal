@@ -2,7 +2,7 @@
 // text contrast, short entry animations with reduced motion, 44px touch targets.
 import { expect, test } from './support/fixtures.js'
 
-const PUBLIC_PAGES = ['/', '/menu', '/packages', '/enquire', '/login', '/team-login', '/sales/login', '/admin/login']
+const PUBLIC_PAGES = ['/', '/menu', '/packages', '/enquire', '/team-login']
 
 test('packages: whole rupees, singular/plural courses, Mixed toggle, estimate, Medium badge, Custom strip', async ({ page }) => {
   await page.goto('/packages')
@@ -40,14 +40,13 @@ test('home: banner image panel beside the text, no testimonials yet, footer deta
   await expect(footer.getByRole('link', { name: 'Team login' })).toBeVisible()
 })
 
-test('team login pages show a plain branded panel; customer login keeps its message', async ({ page }) => {
-  for (const path of ['/sales/login', '/admin/login', '/team-login']) {
+test('team login page shows a plain branded panel without customer copy', async ({ page }) => {
+  for (const path of ['/team-login', '/sales/login', '/admin/login', '/login']) {
     await page.goto(path)
+    await expect(page).toHaveURL(/\/team-login$/)
     await expect(page.getByText('Team sign-in')).toBeVisible()
     await expect(page.getByText(/Plan the menu/)).toHaveCount(0)
   }
-  await page.goto('/login')
-  await expect(page.getByText(/Plan the menu/)).toBeVisible()
 })
 
 test('text contrast is at least 4.5:1 (3:1 for large text)', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import AuthHeading from './AuthHeading.jsx'
@@ -18,34 +18,12 @@ const validate = (v) => ({
   password: v.password ? undefined : 'Password is required.',
 })
 
-const COPY = {
-  customer: {
-    eyebrow: null,
-    title: 'Welcome back',
-    description: 'Sign in to manage your enquiries and quotations.',
-  },
-  admin: {
-    eyebrow: 'Admin',
-    title: 'Admin login',
-    description: 'For the Surinder Caterers team. Use the email and password of an admin account.',
-  },
-  sales: {
-    eyebrow: 'Sales',
-    title: 'Sales login',
-    description: 'For Surinder Caterers salespersons. Use the email and password of your sales account.',
-  },
-}
-
 /**
- * One sign-in form for everyone (same Supabase auth). `variant="admin"` / `"sales"` only change
- * the wording and links; where the user lands is decided by GuestOnly / AdminGuestOnly / SalesGuestOnly
- * from their profile role, and owner data is protected by RLS.
+ * Single unified Team login (Salespersons and Admins). Where the user lands after signing in
+ * is decided automatically by TeamGuestOnly from their profile role, and data is protected by RLS.
  */
-export default function LoginPage({ variant = 'customer' }) {
-  const isStaffLogin = variant === 'admin' || variant === 'sales'
-  const copy = COPY[variant]
+export default function LoginPage() {
   const { signIn } = useAuth()
-  const [searchParams] = useSearchParams()
   const { values, errors, handleChange, handleSubmit } = useForm({ email: '', password: '' }, validate)
   const [submitting, setSubmitting] = useState(false)
   const [failure, setFailure] = useState(null)
@@ -57,7 +35,6 @@ export default function LoginPage({ variant = 'customer' }) {
     try {
       await signIn({ email: email.trim(), password })
       toast.success('Welcome back!')
-      // <GuestOnly> redirects once the session and profile are loaded.
     } catch (error) {
       setFailure({ message: getErrorMessage(error), unconfirmed: error.code === 'email_not_confirmed' })
       setSubmitting(false)
@@ -76,19 +53,13 @@ export default function LoginPage({ variant = 'customer' }) {
     }
   }
 
-  const registerLink = searchParams.get('redirect')
-    ? `/register?redirect=${encodeURIComponent(searchParams.get('redirect'))}`
-    : '/register'
-
   return (
     <>
-      {copy.eyebrow && (
-        <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-gold-700">
-          <ShieldCheck className="size-3.5" aria-hidden="true" />
-          {copy.eyebrow}
-        </p>
-      )}
-      <AuthHeading title={copy.title} description={copy.description} />
+      <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-gold-700">
+        <ShieldCheck className="size-3.5" aria-hidden="true" />
+        Team
+      </p>
+      <AuthHeading title="Team login" description="For the Surinder Caterers Sales and Admin team." />
 
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         {failure && (
@@ -138,34 +109,6 @@ export default function LoginPage({ variant = 'customer' }) {
           Sign in
         </Button>
       </form>
-
-      {isStaffLogin ? (
-        <p className="mt-8 text-center text-sm text-ink-500">
-          Not part of the team?{' '}
-          <Link to="/login" className="font-semibold text-maroon-700 hover:text-maroon-900">
-            Customer login
-          </Link>
-          {' · '}
-          <Link to={variant === 'admin' ? '/sales/login' : '/admin/login'} className="font-semibold text-maroon-700 hover:text-maroon-900">
-            {variant === 'admin' ? 'Sales login' : 'Admin login'}
-          </Link>
-        </p>
-      ) : (
-        <>
-          <p className="mt-8 text-center text-sm text-ink-500">
-            New to Surinder Caterers?{' '}
-            <Link to={registerLink} className="font-semibold text-maroon-700 hover:text-maroon-900">
-              Create an account
-            </Link>
-          </p>
-          <p className="mt-3 text-center text-sm text-ink-500">
-            Surinder Caterers team?{' '}
-            <Link to="/team-login" className="font-semibold text-maroon-700 hover:text-maroon-900">
-              Team login
-            </Link>
-          </p>
-        </>
-      )}
     </>
   )
 }
