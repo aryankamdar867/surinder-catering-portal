@@ -8,7 +8,7 @@ export const FOOD_PREFERENCES = {
 }
 
 // Package code to badge "Most popular" on the Packages page (e.g. 'medium'). null = no badge.
-export const POPULAR_PACKAGE_CODE = null
+export const POPULAR_PACKAGE_CODE = 'medium'
 
 export const SEGMENTS = {
   standard: 'Standard',

@@ -56,8 +56,8 @@ test('footer Team login offers Sales and Admin login', async ({ page }) => {
 
 test('Enquire on a package opens the enquiry form with that package selected', async ({ page }) => {
   await page.goto('/packages')
-  const link = page.getByRole('link', { name: /^Enquire about the .+ package$/ }).nth(1)
-  const name = (await link.getAttribute('aria-label')).match(/^Enquire about the (.+) package$/)[1]
+  const link = page.getByRole('link', { name: /^Enquire about .+$/ }).nth(1)
+  const name = (await link.textContent()).match(/Enquire about (.+)/)[1].trim()
   await link.click()
   await expect(page).toHaveURL(/\/enquire\?package=/)
   // The package is chosen in step 2: fill step 1 and continue.

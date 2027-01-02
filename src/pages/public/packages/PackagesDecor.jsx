@@ -78,7 +78,23 @@ export function OrnamentalRule({ children }) {
   )
 }
 
-/** Filled maroon leaf ornament used on the package tier cards. */
+/** Outline leaf ornament used on the Basic package card. */
+export function OutlineLeafMark() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-5 text-maroon-800">
+      <path
+        d="M19.5 4.5C12.5 4.5 7 8.4 5.5 14.5C5 16.5 5.4 18.2 6.3 19.2C7.3 19.9 9 20.2 11 19.7C17 18.2 20.5 12.6 19.5 4.5Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M5 19.5C8.5 16 12.5 12 17 7.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** Filled maroon leaf ornament used on the Medium and High package cards. */
 export function FilledLeafMark() {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-5 text-maroon-800">

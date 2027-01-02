@@ -4,10 +4,11 @@ import { expect, test } from './support/fixtures.js'
 
 const PUBLIC_PAGES = ['/', '/menu', '/packages', '/enquire', '/login', '/team-login', '/sales/login', '/admin/login']
 
-test('packages: whole rupees, singular/plural courses, Mixed label, Custom strip, no badge', async ({ page }) => {
+test('packages: whole rupees, singular/plural courses, Mixed toggle, estimate, Medium badge, Custom strip', async ({ page }) => {
   await page.goto('/packages')
   await expect(page.getByRole('heading', { name: 'Choose your package' })).toBeVisible()
-  await expect(page.getByText('₹550 / guest').first()).toBeVisible()
+  await expect(page.getByText('₹550').first()).toBeVisible()
+  await expect(page.getByText('₹80,000').first()).toBeVisible()
   await expect(page.getByText(/₹[\d,]+\.00/)).toHaveCount(0)
   await expect(page.getByText('1 welcome drink', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('1 soup', { exact: true }).first()).toBeVisible()
@@ -15,17 +16,15 @@ test('packages: whole rupees, singular/plural courses, Mixed label, Custom strip
   await expect(page.getByText('1 dessert', { exact: true }).first()).toBeVisible()
   await expect(page.getByText(/ × /)).toHaveCount(0)
   await expect(page.getByText('Both (Veg + Non-Veg)')).toHaveCount(0)
-  // "Mixed (Veg + Non-Veg)" stays on one line.
-  for (const dt of await page.locator('dt', { hasText: 'Mixed (Veg + Non-Veg)' }).all()) {
-    const h = await dt.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))
-    expect(h).toBeLessThan(1.5)
-  }
+  await expect(page.getByText('Most popular')).toHaveCount(1)
+  await page.getByText('Mixed', { exact: true }).click()
+  await expect(page.getByText('On request').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /Request mixed quote/ }).first()).toBeVisible()
   // Custom is a full-width strip below Basic, Medium and High.
   const card = (name) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true, level: 2 }) }).first()
   const [basic, high, custom] = await Promise.all([card('Basic').boundingBox(), card('High').boundingBox(), card('Custom').boundingBox()])
   expect(custom.y).toBeGreaterThan(basic.y + basic.height)
   expect(custom.width).toBeGreaterThan(high.x + high.width - basic.x - 2)
-  await expect(page.getByText('Most popular')).toHaveCount(0)
 })
 
 test('home: banner image panel beside the text, no testimonials yet, footer details', async ({ page }) => {

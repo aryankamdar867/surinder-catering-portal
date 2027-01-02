@@ -1,9 +1,12 @@
+import { useId, useState } from 'react'
 import { ArrowRight, TriangleAlert } from 'lucide-react'
+import DietMark from '@/components/catalogue/DietMark.jsx'
 import PageLoader from '@/components/feedback/PageLoader.jsx'
 import StatusScreen from '@/components/feedback/StatusScreen.jsx'
 import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card, { CardBody } from '@/components/ui/Card.jsx'
+import ToggleGroup from '@/components/ui/ToggleGroup.jsx'
 import { FOOD_PREFERENCES, POPULAR_PACKAGE_CODE } from '@/constants/packages.js'
 import { useAsync } from '@/hooks/useAsync.js'
 import { getPublicCatalogue } from '@/services/packageService.js'
@@ -19,8 +22,15 @@ import {
   FilledLeafMark,
   OptionCategoryIcon,
   OrnamentalRule,
+  OutlineLeafMark,
   SectionLeaves,
 } from './packages/PackagesDecor.jsx'
+
+const PREFERENCE_OPTIONS = [
+  { value: 'veg', label: 'Veg', icon: <DietMark labels={['vegetarian']} decorative /> },
+  { value: 'non_veg', label: 'Non-Veg', icon: <DietMark labels={['non_vegetarian']} decorative /> },
+  { value: 'both', label: 'Mixed' },
+]
 
 const CATEGORY_SUBTITLES = {
   beverage_bars: 'Live stations & refreshments',
@@ -37,47 +47,100 @@ function formatAddonPrice(addon) {
   return `${formatPrice(addon.price)}${addon.pricing_method === 'per_guest' ? ' / guest' : ''}`
 }
 
-function StandardPackageCard({ pkg, enquireTo }) {
+function splitCourseCount(choices, label) {
+  const full = formatCourseCount(choices, label)
+  const idx = full.indexOf(' ')
+  return idx === -1 ? { count: full, noun: '' } : { count: full.slice(0, idx), noun: full.slice(idx + 1) }
+}
+
+function StandardPackageCard({ pkg, preference, guestCount, minGuestCount, ratesIncludeGst, enquireTo }) {
   const popular = pkg.code === POPULAR_PACKAGE_CODE
+  const isBasic = pkg.code === 'basic'
+  const { rate, minGuests } = packageRate(pkg, preference)
+  const min = minGuests ?? minGuestCount ?? 50
+  const billable = Math.max(guestCount, min)
+  const belowMin = guestCount > 0 && guestCount < min
+  const isMixedQuote = rate === null && preference === 'both'
+
   return (
-    <Card className={cn('relative flex flex-col overflow-hidden transition-shadow duration-200 hover:shadow-card-hover', popular && 'border-maroon-600 ring-1 ring-maroon-600')}>
+    <Card
+      className={cn(
+        'relative flex flex-col overflow-hidden transition-shadow duration-200 hover:shadow-card-hover',
+        popular && 'border-maroon-800 ring-1 ring-maroon-800 shadow-card-hover',
+      )}
+    >
       <CardBody className="relative flex flex-1 flex-col p-6 sm:p-7">
         <CardLeafWatermark />
         <OrnamentalRule>
-          <FilledLeafMark />
+          {isBasic ? <OutlineLeafMark /> : <FilledLeafMark />}
         </OrnamentalRule>
-        {popular && <Badge tone="gold" className="mx-auto mt-3">Most popular</Badge>}
+        {popular && (
+          <Badge tone="gold" className="mx-auto mt-3 border-gold-600/40 bg-gold-100 text-gold-700">
+            Most popular
+          </Badge>
+        )}
         <h2 className="mt-4 text-center text-4xl font-semibold text-maroon-800">{pkg.name}</h2>
         {pkg.description && <p className="mx-auto mt-2 max-w-[26ch] text-center text-sm leading-relaxed text-ink-500">{pkg.description}</p>}
 
-        <dl className="mt-5 space-y-2 border-t border-ivory-200 pt-5 text-sm">
-          {Object.entries(FOOD_PREFERENCES).map(([k, pref]) => {
-            const { rate } = packageRate(pkg, k)
-            return (
-              <div key={k} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <dt className="whitespace-nowrap text-ink-500">{pref.label}</dt>
-                <dd className="whitespace-nowrap font-semibold text-ink-900">
-                  {rate === null ? <span className="text-gold-600">On request</span> : `${formatPrice(rate)} / guest`}
-                </dd>
+        <div className="mt-5 border-t border-ivory-200 pt-5 text-center">
+          {rate === null ? (
+            <div>
+              <p className="font-display text-3xl font-bold text-gold-700">On request</p>
+              <p className="mt-1 text-xs font-medium text-ink-500">
+                {FOOD_PREFERENCES[preference]?.label} · Min. {min} guests
+              </p>
+            </div>
+          ) : (
+            <div>
+              <div className="flex items-baseline justify-center gap-1.5">
+                <span className="font-display text-4xl font-bold tracking-tight text-maroon-800 sm:text-[2.6rem]">
+                  {formatPrice(rate)}
+                </span>
+                <span className="text-sm font-medium text-ink-500">/ guest</span>
               </div>
-            )
-          })}
-        </dl>
+              <p className="mt-1 text-xs font-medium text-ink-500">
+                {ratesIncludeGst ? 'Incl. GST' : 'Excl. GST'} · Min. {min} guests
+              </p>
+            </div>
+          )}
+
+          <div className="mt-4 rounded-xl border border-ivory-200 bg-ivory-100/80 px-3.5 py-2.5">
+            {rate === null ? (
+              <p className="text-sm font-semibold text-ink-700">Custom quote for {billable} guests</p>
+            ) : (
+              <p className="text-sm font-bold text-ink-900">
+                {formatPrice(rate * billable)} <span className="font-medium text-ink-700">for {billable} guests</span>
+              </p>
+            )}
+            {belowMin && <p className="mt-0.5 text-xs font-medium text-gold-700">Minimum {min} guests applies</p>}
+          </div>
+        </div>
 
         {pkg.courses.length > 0 && (
           <ul className="mt-5 space-y-2 border-t border-ivory-200 pt-5 text-sm text-ink-700">
-            {pkg.courses.map((co) => (
-              <li key={co.label} className="flex items-center gap-2.5">
-                <CourseIcon label={co.label} />
-                <span>{formatCourseCount(co.choices, co.label)}</span>
-              </li>
-            ))}
+            {pkg.courses.map((co) => {
+              const { count, noun } = splitCourseCount(co.choices, co.label)
+              return (
+                <li key={co.label} className="flex items-center gap-2.5">
+                  <CourseIcon label={co.label} />
+                  <span>
+                    <strong className="font-bold text-ink-900">{count}</strong>
+                    {noun ? ` ${noun}` : ''}
+                  </span>
+                </li>
+              )
+            })}
           </ul>
         )}
 
         <div className="mt-auto pt-6">
-          <Button to={enquireTo} className="w-full" aria-label={`Enquire about the ${pkg.name} package`}>
-            Enquire
+          <Button
+            to={enquireTo}
+            variant={popular ? 'primary' : 'secondary'}
+            className={cn('w-full', !popular && 'border-maroon-700/70')}
+            aria-label={isMixedQuote ? `Request mixed quote for ${pkg.name}` : undefined}
+          >
+            {isMixedQuote ? 'Request mixed quote' : `Enquire about ${pkg.name}`}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Button>
         </div>
@@ -105,13 +168,13 @@ function FeaturedAddonCard({ category }) {
                 <AddonItemIcon name={a.name} categoryCode={category.code} />
                 <span className="leading-snug">{a.name}</span>
               </span>
-              <span className="shrink-0 font-medium text-maroon-800">{formatAddonPrice(a)}</span>
+              <span className="shrink-0 font-semibold text-gold-700">{formatAddonPrice(a)}</span>
             </li>
           ))}
         </ul>
 
         <div className="mt-auto pt-6">
-          <Button to="/enquire" className="w-full" aria-label={`Enquire about ${category.name}`}>
+          <Button to="/enquire" variant="secondary" className="w-full border-maroon-700/70" aria-label={`Enquire about ${category.name}`}>
             Enquire
             <ArrowRight className="size-4" aria-hidden="true" />
           </Button>
@@ -131,7 +194,7 @@ function OptionAddonCard({ category }) {
     <Card className="relative flex flex-col overflow-hidden">
       <CardBody className="relative flex flex-1 flex-col p-6 sm:p-7">
         <div className="flex items-center gap-3.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ivory-100 text-maroon-700 ring-1 ring-ivory-200">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ivory-100 text-maroon-700 ring-1 ring-gold-600/25">
             <OptionCategoryIcon code={category.code} />
           </span>
           <div>
@@ -148,7 +211,7 @@ function OptionAddonCard({ category }) {
                   {showIcons && <AddonItemIcon name={a.name} categoryCode={category.code} />}
                   <span>{a.name}</span>
                 </span>
-                <span className="shrink-0 font-medium text-maroon-800">{formatAddonPrice(a)}</span>
+                <span className="shrink-0 font-semibold text-gold-700">{formatAddonPrice(a)}</span>
               </li>
             ))}
           </ul>
@@ -170,8 +233,16 @@ function OptionAddonCard({ category }) {
 /** Public packages and prices: only what get_public_catalogue() publishes. */
 export default function PackagesPage() {
   const { data: c, error, loading, reload } = useAsync(() => getPublicCatalogue(), [])
+  const [preference, setPreference] = useState('veg')
+  const [guestText, setGuestText] = useState('100')
+  const guestInputId = useId()
+
   if (loading && !c) return <PageLoader label="Loading packages…" />
   if (error && !c) return <StatusScreen icon={TriangleAlert} tone="error" title="We couldn't load our packages" message={getErrorMessage(error)} actions={<Button onClick={reload}>Try again</Button>} />
+
+  const minGuestCount = c.min_guest_count ?? 50
+  const parsedGuests = Number.parseInt(guestText, 10)
+  const guestCount = Number.isFinite(parsedGuests) && parsedGuests > 0 ? parsedGuests : minGuestCount
 
   const standard = c.packages.filter((p) => !p.is_custom)
   const custom = c.packages.filter((p) => p.is_custom)
@@ -182,18 +253,56 @@ export default function PackagesPage() {
   return (
     <>
       <div className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6">
-        <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-gold-600">
-          <span className="h-px w-6 bg-gold-500" aria-hidden="true" />
+        <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-gold-700">
+          <span className="h-px w-6 bg-gold-600" aria-hidden="true" />
           Packages &amp; prices
         </p>
         <h1 className="mt-2 text-4xl font-semibold text-maroon-800 sm:text-5xl">Choose your package</h1>
         <p className="mt-2 max-w-2xl text-ink-500">
-          Per-guest prices, GST included. Minimum {c.min_guest_count} guests per function. Standard service staff, serving ware and buffet setup are included in every package.
+          Per-guest prices, {c.rates_include_gst ? 'GST included' : 'excluding GST'}. Minimum {minGuestCount} guests per function. Standard service staff, serving ware and buffet setup are included in every package.
         </p>
+
+        <div className="mt-7 flex flex-col gap-4 rounded-2xl border border-ivory-200 bg-ivory-50 p-4 shadow-card sm:flex-row sm:items-end sm:justify-between sm:px-5">
+          <ToggleGroup
+            label="Menu preference"
+            options={PREFERENCE_OPTIONS}
+            value={preference}
+            onChange={setPreference}
+          />
+          <div className="flex items-end gap-3">
+            <div>
+              <label htmlFor={guestInputId} className="mb-1.5 block text-sm font-medium text-ink-700">
+                Guests
+              </label>
+              <input
+                id={guestInputId}
+                type="number"
+                min={1}
+                max={10000}
+                inputMode="numeric"
+                value={guestText}
+                onChange={(e) => setGuestText(e.target.value)}
+                onBlur={() => {
+                  if (!Number.isFinite(parsedGuests) || parsedGuests < 1) setGuestText(String(minGuestCount))
+                }}
+                className="h-11 w-32 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 text-sm font-semibold text-ink-900 focus:border-maroon-600 focus:outline-none focus:ring-2 focus:ring-maroon-600/20"
+              />
+            </div>
+            <p className="pb-2.5 text-xs font-medium text-ink-500">Min. {minGuestCount} guests</p>
+          </div>
+        </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {standard.map((p) => (
-            <StandardPackageCard key={p.id} pkg={p} enquireTo={enquireLink(p)} />
+            <StandardPackageCard
+              key={p.id}
+              pkg={p}
+              preference={preference}
+              guestCount={guestCount}
+              minGuestCount={minGuestCount}
+              ratesIncludeGst={c.rates_include_gst}
+              enquireTo={enquireLink(p)}
+            />
           ))}
         </div>
 
@@ -205,11 +314,21 @@ export default function PackagesPage() {
                 <h2 className="text-3xl font-semibold text-maroon-800">{p.name}</h2>
                 <p className="mt-1 max-w-2xl text-sm text-ink-500">
                   {p.description || 'Choose any dishes you like.'}{' '}
-                  <span className="font-semibold text-maroon-700">Priced by our team for your menu.</span>
+                  <span className="font-semibold text-maroon-700">Priced by our team for your menu</span>
+                  {c.addon_categories.length > 0 && (
+                    <>
+                      {' '}
+                      — pair with live stations &amp;{' '}
+                      <a href="#addons-heading" className="font-semibold text-gold-700 underline decoration-gold-600/50 underline-offset-2 hover:text-maroon-800">
+                        add-ons below
+                      </a>
+                      .
+                    </>
+                  )}
                 </p>
               </div>
-              <Button to={enquireLink(p)} variant="secondary" className="w-full shrink-0 sm:w-auto" aria-label={`Enquire about the ${p.name} package`}>
-                Enquire
+              <Button to={enquireLink(p)} variant="secondary" className="w-full shrink-0 border-maroon-700/70 sm:w-auto">
+                Enquire about {p.name}
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             </CardBody>
@@ -221,7 +340,7 @@ export default function PackagesPage() {
         <SectionLeaves />
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-xl text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.26em] text-gold-600">Add-ons</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.26em] text-gold-700">Add-ons</p>
             <h2 id="addons-heading" className="mt-2 text-4xl font-semibold text-maroon-800 sm:text-5xl">
               Enhance your event
             </h2>
