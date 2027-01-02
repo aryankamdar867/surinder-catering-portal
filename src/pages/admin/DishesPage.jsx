@@ -138,7 +138,7 @@ export default function DishesPage() {
         />
       ) : (
         <>
-          <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
+          <div className="mb-3 grid gap-3 sm:grid-cols-2 md:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
             <Field
               label="Search"
               name="q"
@@ -165,7 +165,7 @@ export default function DishesPage() {
               ))}
             </Field>
           </div>
-          <div className="mb-5 flex flex-wrap gap-x-6 gap-y-3">
+          <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
             <ToggleGroup
               label="Diet"
               name="diet"
@@ -180,6 +180,11 @@ export default function DishesPage() {
               value={filters.availability}
               onChange={(availability) => setFilters((prev) => ({ ...prev, availability }))}
             />
+            {filtered && (
+              <Button variant="ghost" size="sm" onClick={() => setFilters(initialFilters)}>
+                Clear
+              </Button>
+            )}
           </div>
 
           {visible.length === 0 ? (
@@ -199,9 +204,9 @@ export default function DishesPage() {
             <Card className="overflow-hidden">
               <ul className="divide-y divide-ivory-200" aria-label="Dishes">
                 {visible.map((dish) => (
-                  <li key={dish.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:px-5">
-                    <div className="flex min-w-0 flex-1 items-center gap-4">
-                      <DishImage path={dish.image_path} className="size-16 shrink-0 rounded-xl" />
+                  <li key={dish.id} className="flex flex-col gap-3 px-4 py-2.5 sm:flex-row sm:items-center sm:px-5">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <DishImage path={dish.image_path} className="size-12 shrink-0 rounded-xl" />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <DietMark labels={dish.dietary_labels} />
@@ -220,7 +225,7 @@ export default function DishesPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 sm:justify-end">
+                    <div className="flex items-center justify-between gap-3 sm:justify-end">
                       <p className="text-sm sm:w-36 sm:text-right">
                         {hasPrice(dish.price) ? (
                           <>
@@ -251,7 +256,7 @@ export default function DishesPage() {
                           size="sm"
                           onClick={() => setToDelete(dish)}
                           aria-label={`Delete ${dish.name}`}
-                          className="text-danger-600 hover:bg-danger-50"
+                          className="text-ink-500 hover:bg-danger-50 hover:text-danger-600"
                         >
                           <Trash2 className="size-4" aria-hidden="true" />
                         </Button>

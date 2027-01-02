@@ -10,7 +10,7 @@ export default function DishImage({ path, src, alt = '', className }) {
 
   if (!url || failedUrl === url) {
     return (
-      <div className={cn('grid place-items-center bg-ivory-100 text-gold-500', className)}>
+      <div className={cn('grid place-items-center bg-ivory-100 text-ivory-300', className)}>
         <UtensilsCrossed className="size-1/3 max-h-10 max-w-10" aria-hidden="true" />
       </div>
     )
